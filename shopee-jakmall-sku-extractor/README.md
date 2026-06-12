@@ -18,8 +18,10 @@ Tool ini dipakai untuk menyalin SKU dari halaman daftar SKU, bukan dari popup de
 
 1. Buka salah satu halaman target di atas.
 2. Klik extension `SKU Extractor`.
-3. Pilih mode `Teks` atau `Array`.
-4. Klik `Salin SKU`.
+3. Untuk Shopee, ubah tampilan produk ke mode list, bukan grid.
+4. Jika SKU variasi belum tampil semua, klik `Buka Semua SKU`.
+5. Pilih mode `Teks` atau `Array`.
+6. Klik `Salin SKU`.
 
 ## File Penting
 
@@ -30,3 +32,6 @@ Tool ini dipakai untuk menyalin SKU dari halaman daftar SKU, bukan dari popup de
 ## Catatan
 
 Mode `Teks` cocok untuk spreadsheet. Mode `Array` cocok untuk proses lanjutan di script.
+
+Tombol `Buka Semua SKU` hanya untuk halaman Shopee Seller
+`https://seller.shopee.co.id/portal/product/list/live/all` dan bekerja pada tampilan produk mode list.

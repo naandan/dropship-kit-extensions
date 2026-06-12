@@ -106,6 +106,22 @@
       background: var(--primary-dark);
     }
 
+    .secondary-btn {
+      width: 100%;
+      min-height: 38px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: #f1f4f8;
+    }
+
     #status {
       min-height: 34px;
       margin-top: 10px;
@@ -131,6 +147,7 @@
     </div>
 
     <button id="copySku" class="main-btn">Salin SKU</button>
+    <button id="expandShopeeSku" class="secondary-btn">Buka Semua SKU</button>
 
     <div id="status">Pilih format, lalu salin SKU dari halaman aktif.</div>
   </div>
