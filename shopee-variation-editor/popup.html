@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dropship Kit - Shopee Variation Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div>
+        <h1>Bulk Edit Variasi</h1>
+        <p>Ubah harga, stok, dan SKU secara dinamis.</p>
+      </div>
+      <div class="logo">VE</div>
+    </header>
+
+    <section class="card hero-card">
+      <button id="scanBtn" class="btn primary">Scan Variasi</button>
+      <div id="status" class="status">Buka halaman edit produk, lalu klik scan.</div>
+    </section>
+
+    <section id="variationSection" class="card hidden">
+      <div class="section-head">
+        <h2>Filter Variasi</h2>
+        <span class="badge">Opsional</span>
+      </div>
+      <p class="hint">Kosongkan filter jika ingin mengubah semua baris.</p>
+      <div id="variationFilters" class="filters"></div>
+    </section>
+
+    <section id="updateSection" class="card hidden">
+      <div class="section-head">
+        <h2>Data Update</h2>
+        <span class="badge danger">Wajib isi salah satu</span>
+      </div>
+
+      <label class="field">
+        <span>Harga</span>
+        <div class="input-wrap">
+          <small>Rp</small>
+          <input id="priceInput" type="text" inputmode="numeric" placeholder="65000" />
+        </div>
+      </label>
+
+      <label class="field">
+        <span>Stok</span>
+        <input id="stockInput" type="text" inputmode="numeric" placeholder="9999" />
+      </label>
+
+      <label class="field">
+        <span>Kode Variasi / SKU</span>
+        <input id="skuInput" type="text" placeholder="Opsional" />
+      </label>
+
+      <div class="actions">
+        <button id="previewBtn" class="btn secondary">Preview</button>
+        <button id="applyBtn" class="btn primary">Apply Update</button>
+      </div>
+
+      <div id="preview" class="preview hidden"></div>
+    </section>
+
+    <div id="confirmModal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+
+      <div class="modal-box">
+        <div class="modal-icon">!</div>
+
+        <h3>Apply perubahan?</h3>
+        <p>
+          Data yang cocok dengan filter akan langsung diubah di tabel variasi.
+          Pastikan preview sudah benar sebelum lanjut.
+        </p>
+
+        <div class="modal-actions">
+          <button id="cancelApplyBtn" class="btn secondary">Batal</button>
+          <button id="confirmApplyBtn" class="btn primary">Ya, Apply</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

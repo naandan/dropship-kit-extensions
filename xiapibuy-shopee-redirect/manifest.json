@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - Xiapibuy Redirect",
+  "short_name": "X2Shopee",
+  "version": "1.0.0",
+  "description": "Alihkan link id.xiapibuy.com ke shopee.co.id secara otomatis.",
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "*://id.xiapibuy.com/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [{
+      "id": "ruleset_1",
+      "enabled": true,
+      "path": "rules.json"
+    }]
+  }
+}

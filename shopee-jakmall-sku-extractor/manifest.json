@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - Shopee Jakmall SKU Extractor",
+  "short_name": "SKU Extractor",
+  "version": "1.0.0",
+  "description": "Ambil SKU dari halaman Shopee atau Jakmall, lalu salin sebagai teks atau array.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": [
+    "https://seller.shopee.co.id/portal/product/list/live/all*",
+    "https://www.jakmall.com/mitra/store-profiles/manage/sku*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

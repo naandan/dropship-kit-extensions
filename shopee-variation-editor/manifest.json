@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - Shopee Variation Editor",
+  "short_name": "Variation Editor",
+  "version": "1.1.0",
+  "description": "Edit harga, stok, dan SKU variasi Shopee dalam jumlah banyak dengan preview.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": [
+    "https://seller.shopee.co.id/portal/product/*"
+  ],
+  "action": {
+    "default_title": "Shopee Variation Editor",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://seller.shopee.co.id/portal/product/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

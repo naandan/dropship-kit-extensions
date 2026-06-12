@@ -1,0 +1,233 @@
+(function () {
+  function cleanText(text) {
+    return String(text || "")
+      .replace(/\r/g, "\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function getCourier(resi) {
+    if (/^SPX/i.test(resi)) return "SPX";
+    if (/^00\d+/i.test(resi)) return "SICEPAT";
+    return "Resi";
+  }
+
+  function getStoreName(text) {
+    const cfg = window.RESI_WA_CONFIG || {};
+    const stores = Object.keys(cfg.stores || {});
+
+    for (const store of stores) {
+      if (new RegExp(store.replace(/\s+/g, "\\s+"), "i").test(text)) {
+        return store;
+      }
+    }
+
+    const m = text.match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
+    return m ? m[1].trim() : cfg.defaultStoreName || "Nama Toko";
+  }
+
+  function getStoreConfig(storeName) {
+    const cfg = window.RESI_WA_CONFIG || {};
+    return cfg.stores?.[storeName] || cfg.stores?.[cfg.defaultStoreName] || {};
+  }
+
+  function findResi(text) {
+    const t = cleanText(text);
+
+    const m =
+      t.match(/No\.?\s*Resi[:\s]+([A-Z0-9]{8,30})/i) ||
+      t.match(/\bSPXID[0-9A-Z]{8,30}\b/i) ||
+      t.match(/\b00\d{8,20}\b/);
+
+    return m ? (m[1] || m[0]).toUpperCase() : "-";
+  }
+
+  function findAddress(text) {
+  const lines = cleanText(text)
+    .split("\n")
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const start = lines.findIndex(l => /Penerima/i.test(l));
+  const end = lines.findIndex(l =>
+    /CASHLESS|Berat|COD|Batas|No\.?\s*Pesanan/i.test(l)
+  );
+
+  let zone = start >= 0 && end > start
+    ? lines.slice(start + 1, end)
+    : [];
+
+  zone = zone
+    .map(l => l.trim())
+    .filter(Boolean)
+    .filter(l => !/^HOME$/i.test(l))
+    .filter(l => !/^62\d{8,15}$/.test(l))
+    .filter(l => !/^0\d{8,15}$/.test(l))
+    .map(l => l.replace(/\s*62\d{8,15}\s*/g, "").trim())
+
+    // buang tracking number yang nempel di baris area box
+    .map(l => l.replace(/\bSPXID[A-Z0-9]{8,30}\b/gi, "").trim())
+
+    // buang alamat pengirim kanan, tapi jangan hapus kalau memang alamat penerima mengandung KOTA JAKARTA
+    .map(l => {
+      const hasReceiverMarker =
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DEPAN|KAMAR|KOST|RUMAH|\(|\)|,/i.test(l);
+
+      if (!hasReceiverMarker) {
+        return l.replace(/\bKOTA JAKARTA BARAT\b/gi, "").trim();
+      }
+
+      // kasus: "Jalan Madrasah ... KOTA JAKARTA BARAT"
+      // biarkan dulu karena bisa jadi kota penerima
+      return l;
+    }).map(l => {
+      let s = l.replace(/\s*62\d{8,15}\s*/g, "").trim();
+
+      const hasReceiverMarker =
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|KOST|RUMAH|UD\.|LAPAK|\(|\)|,/i.test(s);
+
+      const jakartaBaratAtEnd = /\bKOTA JAKARTA BARAT\s*$/i.test(s);
+
+      if (hasReceiverMarker && jakartaBaratAtEnd) {
+        s = s.replace(/\s*\bKOTA JAKARTA BARAT\b\s*$/i, "").trim();
+      }
+
+      return s.replace(/\s{2,}/g, " ").trim();
+    })
+
+    // buang baris box wilayah bawah alamat
+    .filter(l => {
+      if (!l) return false;
+
+      const upper = l.toUpperCase();
+      const wordCount = upper.split(/\s+/).length;
+
+      const hasAddressMarker =
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DESA|DS\.|KAMPUNG|KP\.|DUSUN|KOST|RUMAH|LAPAK|DEPAN|KAMAR|\(|\)|,/i.test(l);
+
+      // contoh:
+      // KOTA SURABAYA
+      // KAB. BEKASI
+      // TAMBAKSARI Gading
+      // CIKARANG PUSAT Hegarmukti
+      // KOTA JAKARTA BARAT CENGKARENG
+      if (!hasAddressMarker && wordCount <= 5) return false;
+
+      // baris sisa cuma kota/kab/kec/desa
+      if (/^(KOTA|KAB\.?)\s+[A-Z .]+$/i.test(l) && wordCount <= 5) return false;
+
+      return true;
+    })
+    .filter(Boolean);
+
+  // kalau baris terakhir kepotong karena filter terlalu agresif, ambil baris provinsi/kota final dari sebelum box
+  // contoh: JAKARTA / JAWA BARAT / JAWA TIMUR
+  const rawZone = start >= 0 && end > start ? lines.slice(start + 1, end) : [];
+  for (const l of rawZone) {
+    const cleaned = l
+      .replace(/\bSPXID[A-Z0-9]{8,30}\b/gi, "")
+      .replace(/\s*62\d{8,15}\s*/g, "")
+      .replace(/\s*KOTA JAKARTA BARAT\s*$/i, "")
+      .trim();
+
+    if (
+      /(JAWA BARAT|JAWA TIMUR|JAWA TENGAH|DKI JAKARTA|JAKARTA)$/i.test(cleaned) &&
+      !zone.includes(cleaned) &&
+      !/^(KOTA|KAB\.?)\s+[A-Z .]+$/i.test(cleaned)
+    ) {
+      zone.push(cleaned);
+    }
+  }
+
+  return zone.length ? zone.join("\n") : "-";
+}
+
+  function findProducts(text) {
+    const lines = cleanText(text)
+      .split("\n")
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const results = [];
+    let started = false;
+
+    for (const raw of lines) {
+      const line = raw.trim();
+
+      if (/Nama\s*Produk|SKU|Variasi|Qty/i.test(line)) {
+        started = true;
+        continue;
+      }
+
+      if (!started) continue;
+      if (/^Pesan[:\s]|No\.?\s*Pesanan|Batas|Berat/i.test(line)) break;
+
+      const parts = line.split(/\s+/);
+
+      const skuIndex = parts.findIndex(p =>
+        /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,14}$/i.test(p) &&
+        !/^\d+(ML|M|CM|PCS|KG|GR)$/i.test(p) &&
+        !/^SPX/i.test(p) &&
+        !/^2606/i.test(p)
+      );
+
+      if (skuIndex === -1) continue;
+
+      const sku = parts[skuIndex].toUpperCase();
+
+      // qty ambil angka terakhir di baris
+      const qtyMatch = line.match(/\s(\d{1,3})\s*$/);
+      const qty = qtyMatch ? qtyMatch[1] : "1";
+
+      if (!results.some(r => r.sku === sku)) {
+        results.push({ sku, qty });
+      }
+    }
+
+    return results;
+  }
+
+  function parseResiText(text) {
+    const resi = findResi(text);
+    const storeName = getStoreName(text);
+    const store = getStoreConfig(storeName);
+
+    return {
+      courier: getCourier(resi),
+      resi,
+      storeName,
+      phone: store.phone || "",
+      email: store.email || "",
+      address: findAddress(text),
+      products: findProducts(text)
+    };
+  }
+
+  function formatWhatsApp(parsed) {
+    const products = parsed.products?.length
+      ? parsed.products.map(p => `${p.sku}  ${p.qty}`).join("\n")
+      : "-";
+
+    return [
+      `${parsed.courier || "Resi"} :`,
+      parsed.resi || "-",
+      "",
+      parsed.storeName || "Nama Toko",
+      parsed.phone || "",
+      "",
+      "To : ",
+      parsed.address || "-",
+      "",
+      "SKU Produk : ",
+      products,
+      "",
+      `Email : ${parsed.email || ""}`
+    ].join("\n");
+  }
+
+  window.ResiParser = {
+    parseResiText,
+    formatWhatsApp
+  };
+})();

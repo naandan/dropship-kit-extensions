@@ -1,0 +1,267 @@
+(function () {
+  if (window.__resiWaPdfInjected) return;
+  window.__resiWaPdfInjected = true;
+
+  const state = {
+    lastText: "",
+    lastMessage: ""
+  };
+
+  function createPanel() {
+    const panel = document.createElement("div");
+    panel.id = "resi-wa-pdf-panel";
+
+    panel.innerHTML = `
+      <div class="rw-head">Resi WA PDF</div>
+      <button class="rw-btn" id="rw-extract">Ambil Data PDF</button>
+      <button class="rw-btn" id="rw-copy" disabled>Salin Pesan</button>
+      <div class="rw-status" id="rw-status">Siap. Tunggu label muncul, lalu klik Ambil Data PDF.</div>
+      <textarea id="rw-preview" placeholder="Hasil pesan akan muncul di sini..."></textarea>
+      <details>
+        <summary>Raw PDF Text</summary>
+        <textarea id="rw-raw"></textarea>
+      </details>
+    `;
+
+    const style = document.createElement("style");
+    style.textContent = `
+      #resi-wa-pdf-panel {
+        position: fixed;
+        right: 18px;
+        top: 175px;
+        z-index: 2147483647;
+        width: 360px;
+        background: #fff;
+        color: #111;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        box-shadow: 0 8px 28px rgba(0,0,0,.25);
+        font: 13px Arial, sans-serif;
+        padding: 12px;
+      }
+
+      #resi-wa-pdf-panel .rw-head {
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+
+      #resi-wa-pdf-panel .rw-btn {
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin: 2px;
+        background: #ee4d2d;
+        color: #fff;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      #resi-wa-pdf-panel .rw-btn:disabled {
+        background: #bbb;
+        cursor: not-allowed;
+      }
+
+      #resi-wa-pdf-panel .rw-status {
+        font-size: 12px;
+        margin: 8px 0;
+        color: #444;
+      }
+
+      #resi-wa-pdf-panel textarea {
+        width: 100%;
+        min-height: 145px;
+        box-sizing: border-box;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 8px;
+        font: 12px Consolas, monospace;
+        color: #111;
+        background: #fafafa;
+      }
+
+      #resi-wa-pdf-panel details textarea {
+        min-height: 90px;
+        margin-top: 6px;
+      }
+
+      #resi-wa-pdf-panel summary {
+        cursor: pointer;
+        margin-top: 8px;
+        color: #444;
+      }
+    `;
+
+    document.documentElement.appendChild(style);
+    document.documentElement.appendChild(panel);
+
+    return panel;
+  }
+
+  function findDownloadSdJobUrl() {
+    const entries = performance.getEntriesByType("resource");
+
+    const urls = entries
+      .map(e => e.name)
+      .filter(url => url.includes("/api/v3/logistics/download_sd_job"));
+
+    if (!urls.length) {
+      throw new Error("Request download_sd_job belum ketemu. Tunggu label PDF muncul, lalu klik lagi.");
+    }
+
+    return urls[urls.length - 1];
+  }
+
+  async function fetchPdfArrayBuffer() {
+    const url = findDownloadSdJobUrl();
+
+    const res = await fetch(url, {
+      method: "GET",
+      credentials: "include"
+    });
+
+    if (!res.ok) {
+      throw new Error(`Gagal download PDF: ${res.status}`);
+    }
+
+    const buffer = await res.arrayBuffer();
+
+    if (!buffer || buffer.byteLength < 1000) {
+      throw new Error("PDF kosong atau tidak valid.");
+    }
+
+    return buffer;
+  }
+
+  async function extractTextFromPdf(arrayBuffer, setStatus) {
+    if (!window.pdfjsLib) {
+      throw new Error("pdf.min.js belum ada di folder libs.");
+    }
+
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.RESI_WA_CONFIG.pdfWorkerPath;
+
+    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const pages = [];
+
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      setStatus(`Extract PDF halaman ${pageNo}/${pdf.numPages}...`);
+
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+
+      const items = content.items
+        .map(item => ({
+          str: String(item.str || "").trim(),
+          x: item.transform[4],
+          y: item.transform[5]
+        }))
+        .filter(item => item.str);
+
+      items.sort((a, b) => {
+        const dy = Math.round(b.y) - Math.round(a.y);
+        if (Math.abs(dy) > 3) return dy;
+        return a.x - b.x;
+      });
+
+      const lines = [];
+      let currentY = null;
+      let current = [];
+
+      for (const item of items) {
+        if (currentY === null || Math.abs(item.y - currentY) <= 3) {
+          current.push(item);
+          if (currentY === null) currentY = item.y;
+        } else {
+          lines.push(
+            current
+              .sort((a, b) => a.x - b.x)
+              .map(i => i.str)
+              .join(" ")
+          );
+
+          current = [item];
+          currentY = item.y;
+        }
+      }
+
+      if (current.length) {
+        lines.push(
+          current
+            .sort((a, b) => a.x - b.x)
+            .map(i => i.str)
+            .join(" ")
+        );
+      }
+
+      pages.push(lines.join("\n"));
+    }
+
+    return pages.join("\n\n--- PAGE ---\n\n");
+  }
+
+  async function copyText(text) {
+    await navigator.clipboard.writeText(text);
+  }
+
+  function openWa(phone, message) {
+    const normalized = String(phone || "")
+      .replace(/\D/g, "")
+      .replace(/^0/, "62");
+
+    if (!normalized) return;
+
+    const url = `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank");
+  }
+
+  const panel = createPanel();
+  const extractBtn = panel.querySelector("#rw-extract");
+  const copyBtn = panel.querySelector("#rw-copy");
+  const statusEl = panel.querySelector("#rw-status");
+  const preview = panel.querySelector("#rw-preview");
+  const raw = panel.querySelector("#rw-raw");
+
+  const setStatus = (text) => {
+    statusEl.textContent = text;
+  };
+
+  extractBtn.addEventListener("click", async () => {
+    try {
+      extractBtn.disabled = true;
+      copyBtn.disabled = true;
+
+      setStatus("Cari request download_sd_job...");
+      const buffer = await fetchPdfArrayBuffer();
+
+      setStatus("Baca teks PDF...");
+      const text = await extractTextFromPdf(buffer, setStatus);
+
+      state.lastText = text;
+      raw.value = text;
+
+      const parsed = window.ResiParser.parseResiText(text);
+      const msg = window.ResiParser.formatWhatsApp(parsed);
+
+      state.lastMessage = msg;
+      preview.value = msg;
+
+      copyBtn.disabled = false;
+
+      setStatus("Selesai. Cek hasil lalu salin.");
+    } catch (err) {
+      console.error(err);
+      setStatus("Error: " + err.message);
+    } finally {
+      extractBtn.disabled = false;
+    }
+  });
+
+  preview.addEventListener("input", () => {
+    state.lastMessage = preview.value;
+    copyBtn.disabled = !state.lastMessage.trim();
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    await copyText(preview.value);
+    setStatus("Pesan tersalin.");
+  });
+})();

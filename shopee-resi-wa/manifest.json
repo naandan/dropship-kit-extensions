@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - Shopee Resi WA",
+  "short_name": "Resi WA",
+  "version": "0.3.0",
+  "description": "Ambil data resi Shopee dari PDF label, lalu susun pesan WhatsApp siap salin.",
+  "permissions": ["activeTab"],
+  "host_permissions": ["https://seller.shopee.co.id/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://seller.shopee.co.id/awbprint*"],
+      "js": ["libs/pdf.min.js", "config.js", "parser.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["libs/pdf.worker.min.js"],
+      "matches": ["https://seller.shopee.co.id/*"]
+    }
+  ]
+}

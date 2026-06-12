@@ -1,0 +1,109 @@
+/* Floating Button */
+.ae-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 999999;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: none;
+  background: #ff7a18;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0,0,0,.25);
+  transition: transform .15s, box-shadow .15s;
+}
+
+.ae-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(0,0,0,.3);
+}
+
+/* Overlay backdrop */
+.ae-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.35);
+  backdrop-filter: blur(2px);
+  z-index: 999998;
+  display: none;
+}
+
+.ae-overlay.show {
+  display: block;
+}
+
+/* Panel */
+.ae-panel {
+  position: absolute;
+  right: 20px;
+  bottom: 80px;
+  width: 360px;
+  max-height: 70vh;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 40px rgba(0,0,0,.25);
+  animation: ae-slide-up .2s ease-out;
+}
+
+@keyframes ae-slide-up {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Header */
+.ae-header {
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid #eee;
+}
+
+.ae-close {
+  border: none;
+  background: none;
+  font-size: 18px;
+  cursor: pointer;
+  opacity: .6;
+}
+
+.ae-close:hover {
+  opacity: 1;
+}
+
+/* Grid */
+.ae-grid {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.ae-grid img {
+  width: 100%;
+  aspect-ratio: 1/1;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+}
+
+.ae-grid img:hover {
+  transform: scale(1.06);
+  box-shadow: 0 6px 16px rgba(0,0,0,.25);
+}
