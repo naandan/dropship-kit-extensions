@@ -1,0 +1,142 @@
+(() => {
+    'use strict';
+
+    let specTable = null;
+
+    function findSpecificationSection() {
+        const headings = document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+
+        for (const heading of headings) {
+            if (heading.textContent.trim().toLowerCase() !== 'spesifikasi') {
+                continue;
+            }
+
+            let current = heading.parentElement;
+
+            for (let i = 0; i < 6 && current; i++) {
+                const table = current.querySelector('table');
+
+                if (table) {
+                    return {
+                        title: heading,
+                        table
+                    };
+                }
+
+                current = current.parentElement;
+            }
+        }
+
+        return null;
+    }
+
+    function extractSpecification() {
+        if (!specTable) {
+            alert('Tabel spesifikasi tidak ditemukan');
+            return;
+        }
+
+        const rows = specTable.querySelectorAll('tr');
+        const result = [];
+
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+
+            if (cells.length < 2) return;
+
+            const label = cells[0].innerText.trim();
+            const value = cells[1].innerText.trim();
+
+            if (!label || !value) return;
+
+            const lines = value
+                .split('\n')
+                .map(v => v.trim())
+                .filter(Boolean);
+
+            if (label.toLowerCase() === 'lain-lain') {
+                result.push(...lines);
+                return;
+            }
+
+            if (lines.length === 1) {
+                result.push(`${label}: ${lines[0]}`);
+                return;
+            }
+
+            result.push(`${label}:`);
+
+            lines.forEach(line => {
+                result.push(`- ${line}`);
+            });
+        });
+
+        const output = result.join('\n');
+
+        navigator.clipboard.writeText(output)
+            .then(() => {
+                const button = document.getElementById('copy-spec-btn');
+
+                if (!button) return;
+
+                button.textContent = 'Tersalin';
+
+                setTimeout(() => {
+                    button.textContent = 'Salin';
+                }, 2000);
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Gagal menyalin spesifikasi');
+            });
+
+        console.log(output);
+    }
+
+    function createButton() {
+        if (document.getElementById('copy-spec-btn')) {
+            return;
+        }
+
+        const section = findSpecificationSection();
+
+        if (!section) {
+            return;
+        }
+
+        specTable = section.table;
+
+        const button = document.createElement('button');
+        button.id = 'copy-spec-btn';
+        button.type = 'button';
+        button.textContent = 'Salin';
+
+        Object.assign(button.style, {
+            marginBottom: '15px',
+            padding: '4px 10px',
+            fontSize: '12px',
+            lineHeight: '1.4',
+            cursor: 'pointer',
+            border: '1px solid #d1d5db',
+            borderRadius: '6px',
+            background: '#ffffff',
+            color: '#111827',
+            verticalAlign: 'middle'
+        });
+
+        button.addEventListener('click', extractSpecification);
+
+        section.title.insertAdjacentElement('afterend', button);
+    }
+
+    createButton();
+
+    const observer = new MutationObserver(() => {
+        createButton();
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+})();

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - JakartaNotebook Spec Copy",
+  "short_name": "JakartaNotebook Spec",
+  "version": "1.0.0",
+  "description": "Tambahkan tombol salin spesifikasi produk di halaman produk JakartaNotebook.",
+  "permissions": ["clipboardWrite"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.jakartanotebook.com/p/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
