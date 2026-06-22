@@ -8,14 +8,14 @@
   "permissions": ["activeTab"],
 
   "host_permissions": [
-    "https://seller.shopee.co.id/*",
+    "https://seller.shopee.co.id/awbprint?*",
     "https://b1.bigseller.pro/*"
   ],
 
   "content_scripts": [
     {
       "matches": [
-        "https://seller.shopee.co.id/*",
+        "https://seller.shopee.co.id/awbprint?*",
         "https://b1.bigseller.pro/*"
       ],
       "js": [

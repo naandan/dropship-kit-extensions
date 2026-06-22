@@ -12,6 +12,7 @@
     if (/^SPX/i.test(u)) return "SPX";
     if (/^JD/i.test(u)) return "J&D";
     if (/^JP/i.test(u)) return "JNE";
+    if (/^CM/i.test(u)) return "JNE";
     if (/^00\d+/i.test(u)) return "SICEPAT";
     if (/^IQ/i.test(u)) return "IDEXPRESS";
     if (/^NX/i.test(u)) return "NINJA";
