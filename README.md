@@ -15,8 +15,8 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | `aliexpress-image-saver` | Dropship Kit - AliExpress Image Saver | AliExpress | Preview dan simpan gambar produk. |
 | `bigseller-stock-helper` | Dropship Kit - BigSeller Stock Helper | BigSeller | Salin stok tersedia ke input dan checklist produk yang stoknya tersedia. |
 | `jakmall-sku-copy` | Dropship Kit - Jakmall SKU Copy | Jakmall | Tambah tombol salin semua SKU di popup detail produk Jakmall. |
+| `resi-wa` | Dropship Kit - Resi WA | Shopee & BigSeller | Ambil data label PDF dan susun pesan WhatsApp. |
 | `shopee-jakmall-sku-extractor` | Dropship Kit - Shopee Jakmall SKU Extractor | Shopee/Jakmall | Ambil SKU dari halaman aktif dan salin sebagai teks atau array. |
-| `shopee-resi-wa` | Dropship Kit - Shopee Resi WA | Shopee Seller | Ambil data label PDF dan susun pesan WhatsApp. |
 | `shopee-variation-editor` | Dropship Kit - Shopee Variation Editor | Shopee Seller | Edit harga, stok, dan SKU variasi dengan filter dan preview. |
 | `xiapibuy-shopee-redirect` | Dropship Kit - Xiapibuy Redirect | Xiapibuy/Shopee | Redirect link Xiapibuy ke Shopee. |
 
@@ -27,9 +27,9 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | `aliexpress-image-saver` | Semua halaman produk AliExpress, URL bisa berbeda tergantung produk. |
 | `bigseller-stock-helper` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=out` |
 | `jakmall-sku-copy` | `https://www.jakmall.com/mitra/purchase-history?tab_detail%5B0%5D=status_need_process&tab=marketplace_order&tab_detail=status_need_process` |
+| `resi-wa` | `https://seller.shopee.co.id/awbprint*` dan `https://b1.bigseller.pro/temp/label/*` |
 | `shopee-jakmall-sku-extractor` | `https://www.jakmall.com/mitra/store-profiles/manage/sku` dan `https://seller.shopee.co.id/portal/product/list/live/all` |
 | `shopee-variation-editor` | Halaman edit produk Shopee: `https://seller.shopee.co.id/portal/product/...` |
-| `shopee-resi-wa` | Halaman cetak label Shopee Seller: `https://seller.shopee.co.id/awbprint...` |
 | `xiapibuy-shopee-redirect` | Link `https://id.xiapibuy.com/...` |
 
 ## Catatan Repo
@@ -50,6 +50,7 @@ Contoh:
 - `Dropship Kit - Shopee Variation Editor`
 - `Dropship Kit - Jakmall SKU Copy`
 - `Dropship Kit - BigSeller Stock Helper`
+- `Dropship Kit - Resi WA` (multi-platform)
 
 ## Panduan Desain
 

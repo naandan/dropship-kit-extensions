@@ -8,28 +8,30 @@
   }
 
   function getCourier(resi) {
-    if (/^SPX/i.test(resi)) return "SPX";
-    if (/^00\d+/i.test(resi)) return "SICEPAT";
+    const u = (resi || "").toUpperCase();
+    if (/^SPX/i.test(u)) return "SPX";
+    if (/^JD/i.test(u)) return "J&D";
+    if (/^JP/i.test(u)) return "JNE";
+    if (/^00\d+/i.test(u)) return "SICEPAT";
+    if (/^IQ/i.test(u)) return "IDEXPRESS";
+    if (/^NX/i.test(u)) return "NINJA";
+    if (/^AT/i.test(u)) return "ANTERAJA";
+    if (/^[A-Z]{2}\d{8,}/i.test(resi)) return u.replace(/[\d]/g, "").trim();
     return "Resi";
   }
 
   function getStoreName(text) {
     const cfg = window.RESI_WA_CONFIG || {};
-    const stores = Object.keys(cfg.stores || {});
-
-    for (const store of stores) {
-      if (new RegExp(store.replace(/\s+/g, "\\s+"), "i").test(text)) {
-        return store;
-      }
-    }
-
     const m = text.match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
     return m ? m[1].trim() : cfg.defaultStoreName || "Nama Toko";
   }
 
-  function getStoreConfig(storeName) {
+  function getStoreConfig() {
     const cfg = window.RESI_WA_CONFIG || {};
-    return cfg.stores?.[storeName] || cfg.stores?.[cfg.defaultStoreName] || {};
+    return {
+      phone: cfg.defaultPhone || "",
+      email: cfg.defaultEmail || ""
+    };
   }
 
   function findResi(text) {
@@ -191,7 +193,7 @@
   function parseResiText(text) {
     const resi = findResi(text);
     const storeName = getStoreName(text);
-    const store = getStoreConfig(storeName);
+    const store = getStoreConfig();
 
     return {
       courier: getCourier(resi),

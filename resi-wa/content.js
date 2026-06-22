@@ -1,6 +1,9 @@
 (function () {
-  if (window.__resiWaPdfInjected) return;
-  window.__resiWaPdfInjected = true;
+  if (window.__resiWaInjected) return;
+  window.__resiWaInjected = true;
+
+  const isShopee = location.hostname.includes("seller.shopee.co.id");
+  const isBigSeller = location.hostname.includes("b1.bigseller.pro");
 
   const state = {
     lastText: "",
@@ -9,10 +12,10 @@
 
   function createPanel() {
     const panel = document.createElement("div");
-    panel.id = "resi-wa-pdf-panel";
+    panel.id = "resi-wa-panel";
 
     panel.innerHTML = `
-      <div class="rw-head">Resi WA PDF</div>
+      <div class="rw-head">Resi WA</div>
       <button class="rw-btn" id="rw-extract">Ambil Data PDF</button>
       <button class="rw-btn" id="rw-copy" disabled>Salin Pesan</button>
       <div class="rw-status" id="rw-status">Siap. Tunggu label muncul, lalu klik Ambil Data PDF.</div>
@@ -25,7 +28,7 @@
 
     const style = document.createElement("style");
     style.textContent = `
-      #resi-wa-pdf-panel {
+      #resi-wa-panel {
         position: fixed;
         right: 18px;
         top: 175px;
@@ -40,34 +43,34 @@
         padding: 12px;
       }
 
-      #resi-wa-pdf-panel .rw-head {
+      #resi-wa-panel .rw-head {
         font-weight: 700;
         margin-bottom: 8px;
       }
 
-      #resi-wa-pdf-panel .rw-btn {
+      #resi-wa-panel .rw-btn {
         border: 0;
         border-radius: 8px;
         padding: 8px 10px;
         margin: 2px;
-        background: #ee4d2d;
+        background: #2563eb;
         color: #fff;
         cursor: pointer;
         font-weight: 600;
       }
 
-      #resi-wa-pdf-panel .rw-btn:disabled {
+      #resi-wa-panel .rw-btn:disabled {
         background: #bbb;
         cursor: not-allowed;
       }
 
-      #resi-wa-pdf-panel .rw-status {
+      #resi-wa-panel .rw-status {
         font-size: 12px;
         margin: 8px 0;
         color: #444;
       }
 
-      #resi-wa-pdf-panel textarea {
+      #resi-wa-panel textarea {
         width: 100%;
         min-height: 145px;
         box-sizing: border-box;
@@ -79,12 +82,12 @@
         background: #fafafa;
       }
 
-      #resi-wa-pdf-panel details textarea {
+      #resi-wa-panel details textarea {
         min-height: 90px;
         margin-top: 6px;
       }
 
-      #resi-wa-pdf-panel summary {
+      #resi-wa-panel summary {
         cursor: pointer;
         margin-top: 8px;
         color: #444;
@@ -111,9 +114,15 @@
     return urls[urls.length - 1];
   }
 
-  async function fetchPdfArrayBuffer() {
-    const url = findDownloadSdJobUrl();
+  function getPdfUrl() {
+    const url = window.location.href;
+    if (!url.includes("b1.bigseller.pro/temp/label/") || !url.endsWith(".pdf")) {
+      throw new Error("Bukan halaman label PDF BigSeller.");
+    }
+    return url;
+  }
 
+  async function fetchPdfArrayBuffer(url) {
     const res = await fetch(url, {
       method: "GET",
       credentials: "include"
@@ -202,17 +211,6 @@
     await navigator.clipboard.writeText(text);
   }
 
-  function openWa(phone, message) {
-    const normalized = String(phone || "")
-      .replace(/\D/g, "")
-      .replace(/^0/, "62");
-
-    if (!normalized) return;
-
-    const url = `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
-    window.open(url, "_blank");
-  }
-
   const panel = createPanel();
   const extractBtn = panel.querySelector("#rw-extract");
   const copyBtn = panel.querySelector("#rw-copy");
@@ -229,8 +227,20 @@
       extractBtn.disabled = true;
       copyBtn.disabled = true;
 
-      setStatus("Cari request download_sd_job...");
-      const buffer = await fetchPdfArrayBuffer();
+      let url;
+
+      if (isShopee) {
+        setStatus("Cari request download_sd_job...");
+        url = findDownloadSdJobUrl();
+      } else if (isBigSeller) {
+        setStatus("Ambil PDF dari halaman...");
+        url = getPdfUrl();
+      } else {
+        throw new Error("Platform tidak dikenali.");
+      }
+
+      setStatus("Download PDF...");
+      const buffer = await fetchPdfArrayBuffer(url);
 
       setStatus("Baca teks PDF...");
       const text = await extractTextFromPdf(buffer, setStatus);
