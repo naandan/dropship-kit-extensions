@@ -14,6 +14,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | --- | --- | --- | --- |
 | `aliexpress-image-saver` | Dropship Kit - AliExpress Image Saver | AliExpress | Preview dan simpan gambar produk. |
 | `bigseller-stock-helper` | Dropship Kit - BigSeller Stock Helper | BigSeller | Salin stok tersedia ke input dan checklist produk yang stoknya tersedia. |
+| `bigseller-variant-copier` | Dropship Kit - BigSeller Variant Copier | BigSeller | Salin dan tempel data variasi antar platform. |
 | `jakmall-sku-copy` | Dropship Kit - Jakmall SKU Copy | Jakmall | Tambah tombol salin semua SKU di popup detail produk Jakmall. |
 | `resi-wa` | Dropship Kit - Resi WA | Shopee & BigSeller | Ambil data label PDF dan susun pesan WhatsApp. |
 | `shopee-jakmall-sku-extractor` | Dropship Kit - Shopee Jakmall SKU Extractor | Shopee/Jakmall | Ambil SKU dari halaman aktif dan salin sebagai teks atau array. |
@@ -26,6 +27,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | --- | --- |
 | `aliexpress-image-saver` | Semua halaman produk AliExpress, URL bisa berbeda tergantung produk. |
 | `bigseller-stock-helper` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=out` |
+| `bigseller-variant-copier` | `https://www.bigseller.com/web/listing/shopee/active/edit/*` dan `https://www.bigseller.com/web/listing/tiktok/edit/*` |
 | `jakmall-sku-copy` | `https://www.jakmall.com/mitra/purchase-history?tab_detail%5B0%5D=status_need_process&tab=marketplace_order&tab_detail=status_need_process` |
 | `resi-wa` | `https://seller.shopee.co.id/awbprint*` dan `https://b1.bigseller.pro/temp/label/*` |
 | `shopee-jakmall-sku-extractor` | `https://www.jakmall.com/mitra/store-profiles/manage/sku` dan `https://seller.shopee.co.id/portal/product/list/live/all` |
