@@ -1,12 +1,20 @@
 function getShopeeSKU() {
-  return Array.from(document.querySelectorAll('.variation-name-info-sku'))
+  const indukSKUs = Array.from(document.querySelectorAll('.product-sku'))
+    .map(el => {
+      const match = el.textContent.trim().match(/SKU Induk:\s*(.+)/i);
+      return match && match[1] !== '-' ? match[1].trim() : null;
+    })
+    .filter(Boolean);
+
+  const variasiSKUs = Array.from(document.querySelectorAll('.variation-name-info-sku'))
     .map(el => el.textContent.trim())
     .map(text => {
       const match = text.match(/Kode Variasi:\s*(.+)/i);
       return match ? match[1] : null;
     })
-    .filter(Boolean)
-    .reverse();
+    .filter(Boolean);
+
+  return [...new Set([...indukSKUs, ...variasiSKUs])];
 }
 
 function getJakmallSKU() {
