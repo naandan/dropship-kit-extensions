@@ -3,6 +3,7 @@
     window.__BS_VC_EXT__ = true;
 
     const STORAGE_KEY = "bs_variant_data";
+    let status;
 
     function normalize(text) {
         return String(text || "")
@@ -16,6 +17,14 @@
         if (!targetName || !savedData) return null;
         const normTarget = normalize(targetName);
         return savedData[normTarget] || null;
+    }
+
+    function checkStorage() {
+        if (!chrome?.storage?.local) {
+            status.textContent = "Refresh halaman!";
+            return false;
+        }
+        return true;
     }
 
     function setValue(input, value) {
@@ -43,6 +52,8 @@
     }
 
     async function copyData() {
+        if (!checkStorage()) return;
+
         const data = {};
         const isShopee = window.location.href.includes("/shopee/");
 
@@ -81,10 +92,8 @@
 
                     const sku = row.querySelector("input.ant-input")?.value || "";
                     const price = row.querySelector("input.prefix_ipt")?.value || "";
-                    const stock = tds[5]?.querySelector("input")?.value || "";
-
-                    const weightInput = row.querySelector('input[placeholder*="kg"], input[placeholder*="berat"]');
-                    const weight = weightInput ? weightInput.value : "";
+                    const stock = tds[6]?.querySelector("input")?.value || "";
+                    const weight = tds[5]?.querySelector("input.ant-input")?.value || "";
 
                     data[normalize(variant)] = { variant, sku, stock, price, weight };
                 });
@@ -104,6 +113,8 @@
     }
 
     async function pasteData() {
+        if (!checkStorage()) return;
+
         try {
             const result = await chrome.storage.local.get(STORAGE_KEY);
             const data = result ? result[STORAGE_KEY] : null;
@@ -158,13 +169,19 @@
 
                     const skuInput = row.querySelector("input.ant-input");
                     const priceInput = row.querySelector("input.prefix_ipt");
-                    const stockInput = tds[5]?.querySelector("input");
-                    const weightInput = row.querySelector('input[placeholder*="kg"], input[placeholder*="berat"]');
+                    const stockInput = tds[6]?.querySelector("input");
+                    const weightInput = tds[5]?.querySelector("input.ant-input");
 
                     if (skuInput && source.sku) setValue(skuInput, source.sku);
                     if (priceInput && source.price) setValue(priceInput, source.price);
                     if (stockInput && source.stock) setValue(stockInput, source.stock);
-                    if (weightInput && source.weight) setValue(weightInput, source.weight);
+                    if (weightInput && source.weight) {
+                        let weightVal = parseFloat(source.weight);
+                        if (!isNaN(weightVal) && weightVal > 100) {
+                            weightVal = weightVal / 1000;
+                        }
+                        setValue(weightInput, weightVal.toString());
+                    }
 
                     updated++;
                     await new Promise(r => setTimeout(r, 60));
@@ -179,6 +196,8 @@
     }
 
     async function clearData() {
+        if (!checkStorage()) return;
+
         try {
             await chrome.storage.local.remove(STORAGE_KEY);
             status.textContent = "Data bersih";
@@ -251,7 +270,7 @@
         `;
         document.head.appendChild(style);
 
-        const status = document.getElementById("bsvc-status");
+        status = document.getElementById("bsvc-status");
         document.getElementById("bsvc-copy").onclick = copyData;
         document.getElementById("bsvc-paste").onclick = pasteData;
         document.getElementById("bsvc-clear").onclick = clearData;
