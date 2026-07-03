@@ -24,7 +24,8 @@
   function getStoreName(text) {
     const cfg = window.RESI_WA_CONFIG || {};
     const m = text.match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
-    return m ? m[1].trim() : cfg.defaultStoreName || "Nama Toko";
+    let name = m ? m[1].trim() : cfg.defaultStoreName || "Nama Toko";
+    return name.replace(/\bSPXID[A-Z0-9]{8,30}\b/gi, "").trim();
   }
 
   function getStoreConfig() {
