@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dropship Kit - JakartaNotebook Variant Collector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div>
+        <h1>Variant Collector</h1>
+        <p id="productCount">0 produk</p>
+      </div>
+      <div class="logo">VC</div>
+    </header>
+
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5">
+          <path d="M11 9H13V7H11M12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2M11 17H13V11H11V17Z"/>
+        </svg>
+      </div>
+      <p class="empty-text">Belum ada produk</p>
+      <p class="empty-hint">Buka halaman produk JakartaNotebook,<br>klik "Add to Collector" untuk mulai.</p>
+    </div>
+
+    <div id="productList" class="product-list hidden"></div>
+
+    <div id="actionBar" class="action-bar hidden">
+      <button id="clearAllBtn" class="btn btn-danger">Clear All</button>
+    </div>
+
+    <div id="status" class="status">Siap</div>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>
