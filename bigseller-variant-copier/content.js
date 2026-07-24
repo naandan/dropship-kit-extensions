@@ -3,6 +3,7 @@
     window.__BS_VC_EXT__ = true;
 
     const STORAGE_KEY = "bs_variant_data";
+    const STORAGE_KEY_NAMES = "bs_variant_names";
     let status;
 
     function normalize(text) {
@@ -17,6 +18,16 @@
         if (!targetName || !savedData) return null;
         const normTarget = normalize(targetName);
         return savedData[normTarget] || null;
+    }
+
+    function dispatchEnter(el) {
+        const opts = {
+            key: "Enter", keyCode: 13, which: 13,
+            code: "Enter", bubbles: true, cancelable: true
+        };
+        el.dispatchEvent(new KeyboardEvent("keydown", opts));
+        el.dispatchEvent(new KeyboardEvent("keypress", opts));
+        el.dispatchEvent(new KeyboardEvent("keyup", opts));
     }
 
     function checkStorage() {
@@ -112,6 +123,39 @@
         }
     }
 
+    async function copyVariantNames() {
+        if (!checkStorage()) return;
+
+        const names = [];
+        const isShopee = location.href.includes("/shopee/");
+
+        if (isShopee) {
+            document.querySelectorAll('span[autoid^="variation_second_name_text_"]').forEach(el => {
+                const text = (el.textContent || "").trim();
+                if (text) names.push(text);
+            });
+        } else {
+            document.querySelectorAll(".area_body.variation_single_items .custom_box_style > span").forEach(el => {
+                if (el.classList.contains("ant-checkbox-wrapper")) return;
+                const text = (el.textContent || "").trim();
+                if (text) names.push(text);
+            });
+        }
+
+        if (names.length === 0) {
+            status.textContent = "0 Nama Tersalin";
+            return;
+        }
+
+        try {
+            await chrome.storage.local.set({ [STORAGE_KEY_NAMES]: names });
+            status.textContent = `${names.length} Nama Tersalin`;
+        } catch (err) {
+            console.error("Copy Names Error: ", err);
+            status.textContent = "Gagal salin nama";
+        }
+    }
+
     async function pasteData() {
         if (!checkStorage()) return;
 
@@ -195,6 +239,48 @@
         }
     }
 
+    async function pasteVariantNames() {
+        if (!checkStorage()) return;
+
+        try {
+            const result = await chrome.storage.local.get(STORAGE_KEY_NAMES);
+            const names = result ? result[STORAGE_KEY_NAMES] : null;
+
+            if (!names || names.length === 0) {
+                status.textContent = "Tidak ada nama";
+                return;
+            }
+
+            const container = document.querySelector(".variation_single_body");
+            if (!container) {
+                status.textContent = "Container tidak ditemukan";
+                return;
+            }
+
+            let added = 0;
+
+            for (const name of names) {
+                const input = container.querySelector(
+                    'input[autoid="add_variation_second_name_text0"], .com_input_box input.ant-input'
+                );
+                if (!input) continue;
+
+                const maxlen = parseInt(input.getAttribute("maxlength")) || 20;
+                setValue(input, name.slice(0, maxlen));
+                await new Promise(r => setTimeout(r, 50));
+                dispatchEnter(input);
+
+                added++;
+                await new Promise(r => setTimeout(r, 300));
+            }
+
+            status.textContent = added > 0 ? `${added} Ditambahkan` : "Gagal tambah";
+        } catch (err) {
+            console.error("Paste Names Error: ", err);
+            status.textContent = "Gagal tempel nama";
+        }
+    }
+
     async function clearData() {
         if (!checkStorage()) return;
 
@@ -216,6 +302,9 @@
             <button id="bsvc-copy" class="bsvc-btn-primary">Salin Data</button>
             <button id="bsvc-paste" class="bsvc-btn-primary">Tempel Data</button>
             <button id="bsvc-clear" class="bsvc-btn-danger">Bersihkan</button>
+            <div class="bsvc-divider"></div>
+            <button id="bsvc-copy-names" class="bsvc-btn-secondary">Salin List Variasi</button>
+            <button id="bsvc-paste-names" class="bsvc-btn-secondary">Tempel List Variasi</button>
             <div id="bsvc-status">Siap</div>
         `;
         document.body.appendChild(panel);
@@ -258,6 +347,9 @@
             .bsvc-btn-primary:hover { background: #312375; transform: translateY(-1px); }
             .bsvc-btn-danger { background: #dc2626; margin-bottom: 4px !important; }
             .bsvc-btn-danger:hover { background: #b91c1c; transform: translateY(-1px); }
+            .bsvc-btn-secondary { background: #0891b2; }
+            .bsvc-btn-secondary:hover { background: #065f73; transform: translateY(-1px); }
+            .bsvc-divider { height: 1px; background: #d4cdf4; margin: 8px 0; }
             #bsvc-status {
                 font-size: 11px;
                 text-align: center;
@@ -274,6 +366,8 @@
         document.getElementById("bsvc-copy").onclick = copyData;
         document.getElementById("bsvc-paste").onclick = pasteData;
         document.getElementById("bsvc-clear").onclick = clearData;
+        document.getElementById("bsvc-copy-names").onclick = copyVariantNames;
+        document.getElementById("bsvc-paste-names").onclick = pasteVariantNames;
 
         console.log("Variant Copier Loaded.");
     }
