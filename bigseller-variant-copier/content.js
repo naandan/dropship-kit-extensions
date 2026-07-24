@@ -259,7 +259,10 @@
 
             let added = 0;
 
-            for (const name of names) {
+            for (let i = 0; i < names.length; i++) {
+                const name = names[i];
+                status.textContent = `Menambahkan ${i + 1}/${names.length}...`;
+
                 const input = container.querySelector(
                     'input[autoid="add_variation_second_name_text0"], .com_input_box input.ant-input'
                 );
@@ -285,7 +288,7 @@
         if (!checkStorage()) return;
 
         try {
-            await chrome.storage.local.remove(STORAGE_KEY);
+            await chrome.storage.local.remove([STORAGE_KEY, STORAGE_KEY_NAMES]);
             status.textContent = "Data bersih";
         } catch (err) {
             status.textContent = "Gagal bersihkan";
@@ -330,6 +333,8 @@
                 margin-bottom: 12px;
                 text-align: center;
                 color: #4934b2;
+                cursor: grab;
+                user-select: none;
             }
             #bsvc-panel button {
                 width: 100%;
@@ -350,6 +355,7 @@
             .bsvc-btn-secondary { background: #0891b2; }
             .bsvc-btn-secondary:hover { background: #065f73; transform: translateY(-1px); }
             .bsvc-divider { height: 1px; background: #d4cdf4; margin: 8px 0; }
+            .bsvc-dragging { cursor: grabbing !important; opacity: 0.9; }
             #bsvc-status {
                 font-size: 11px;
                 text-align: center;
@@ -368,6 +374,30 @@
         document.getElementById("bsvc-clear").onclick = clearData;
         document.getElementById("bsvc-copy-names").onclick = copyVariantNames;
         document.getElementById("bsvc-paste-names").onclick = pasteVariantNames;
+
+        let dragStartX, dragStartY, panelLeft, panelTop;
+        const title = panel.querySelector(".bsvc-title");
+        title.addEventListener("mousedown", (e) => {
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            panelLeft = panel.offsetLeft;
+            panelTop = panel.offsetTop;
+            panel.classList.add("bsvc-dragging");
+            document.addEventListener("mousemove", onDrag);
+            document.addEventListener("mouseup", stopDrag);
+        });
+
+        function onDrag(e) {
+            panel.style.left = `${panelLeft + e.clientX - dragStartX}px`;
+            panel.style.top = `${panelTop + e.clientY - dragStartY}px`;
+            panel.style.right = "auto";
+        }
+
+        function stopDrag() {
+            panel.classList.remove("bsvc-dragging");
+            document.removeEventListener("mousemove", onDrag);
+            document.removeEventListener("mouseup", stopDrag);
+        }
 
         console.log("Variant Copier Loaded.");
     }
