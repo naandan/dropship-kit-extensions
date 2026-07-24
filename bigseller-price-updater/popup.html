@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <h1 class="title">Update Harga dari Jakmall</h1>
+
+    <div id="step-scan" class="step">
+      <button id="scanBtn" class="btn-primary">1. Scan SKU dari Tabel</button>
+      <span id="scanStatus" class="status"></span>
+    </div>
+
+    <div id="step-fetch" class="step hidden">
+      <button id="fetchBtn" class="btn-primary">2. Ambil Harga dari Jakmall</button>
+      <span id="fetchStatus" class="status"></span>
+      <div id="fetchProgress" class="progress-bar hidden"><div id="fetchProgressFill" class="progress-fill"></div></div>
+    </div>
+
+    <div id="step-results" class="step hidden">
+      <div id="resultsSummary" class="summary"></div>
+      <div id="resultsTableWrap" class="table-wrap">
+        <table id="resultsTable" class="results-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Varian</th>
+              <th>Harga Asli</th>
+              <th>Harga Jual</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="step-apply" class="step hidden">
+      <button id="applyBtn" class="btn-success">3. Apply ke Tabel</button>
+      <span id="applyStatus" class="status"></span>
+    </div>
+
+    <div id="settingsArea" class="settings">
+      <button id="settingsToggle" class="btn-link">Pengaturan</button>
+      <div id="settingsPanel" class="hidden">
+        <div class="field-row">
+          <label>Request Timeout (ms):</label>
+          <input type="number" id="settingTimeout" value="10000" class="input-sm" />
+        </div>
+        <div class="field-row">
+          <label>Batch Size:</label>
+          <input type="number" id="settingBatchSize" value="5" class="input-sm" />
+        </div>
+        <div class="field-row">
+          <label>Hanya Gudang Jakarta Barat:</label>
+          <input type="checkbox" id="settingJakbar" checked disabled />
+          <span class="hint">(selalu aktif)</span>
+        </div>
+        <div id="rulesArea">
+          <label class="rules-label">Price Rules:</label>
+          <div id="rulesList"></div>
+          <button id="addRuleBtn" class="btn-link btn-sm">+ Tambah Rule</button>
+        </div>
+        <button id="saveSettingsBtn" class="btn-primary btn-sm">Simpan</button>
+        <span id="settingsStatus" class="status"></span>
+      </div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

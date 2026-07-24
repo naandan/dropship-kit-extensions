@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - BigSeller Price Updater",
+  "short_name": "Price Updater",
+  "version": "1.0.0",
+  "description": "Update harga variasi BigSeller berdasarkan harga dari Jakmall.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.jakmall.com/search*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Update Harga dari Jakmall",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.bigseller.com/web/listing/shopee/active/edit/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

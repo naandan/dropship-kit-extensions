@@ -1,0 +1,96 @@
+(() => {
+    if (window.__BS_PU_EXT__) return;
+    window.__BS_PU_EXT__ = true;
+
+    function setValue(input, value) {
+        if (!input) return;
+        try {
+            input.focus();
+
+            const setter = Object.getOwnPropertyDescriptor(
+                HTMLInputElement.prototype,
+                "value"
+            )?.set;
+
+            if (setter) {
+                setter.call(input, String(value ?? ""));
+            } else {
+                input.value = String(value ?? "");
+            }
+
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            input.dispatchEvent(new Event("blur", { bubbles: true }));
+        } catch (e) {
+            console.warn("Gagal set nilai input:", e);
+        }
+    }
+
+    function scanSkus() {
+        const rows = document.querySelectorAll("tr.vxe-body--row");
+        if (rows.length === 0) return [];
+
+        const result = [];
+        for (let i = 0; i < rows.length; i++) {
+            const skuInput = rows[i].querySelector(
+                'input[autoid^="variation_sku_text_"]'
+            );
+            const typeEl = rows[i].querySelector("td:nth-child(2)");
+            const variant = typeEl ? typeEl.innerText.trim() : "";
+
+            if (skuInput && skuInput.value.trim()) {
+                result.push({
+                    sku: skuInput.value.trim(),
+                    variant: variant,
+                    rowIndex: i,
+                });
+            }
+        }
+        return result;
+    }
+
+    function applyPrices(prices) {
+        const rows = document.querySelectorAll("tr.vxe-body--row");
+        if (rows.length === 0) return 0;
+
+        let updated = 0;
+
+        for (let i = 0; i < rows.length; i++) {
+            const skuInput = rows[i].querySelector(
+                'input[autoid^="variation_sku_text_"]'
+            );
+            if (!skuInput) continue;
+
+            const sku = skuInput.value.trim().toUpperCase();
+            const priceEntry = prices[sku];
+
+            if (!priceEntry) continue;
+
+            const priceInput = rows[i].querySelector(
+                'input[autoid^="variation_price_text_"]'
+            );
+            if (priceInput && priceEntry.sellPrice > 0) {
+                setValue(priceInput, String(priceEntry.sellPrice));
+                updated++;
+            }
+        }
+
+        return updated;
+    }
+
+    chrome.runtime.onMessage.addListener(function (
+        message,
+        sender,
+        sendResponse
+    ) {
+        switch (message.action) {
+            case "scanSkus":
+                sendResponse({ skus: scanSkus() });
+                break;
+            case "applyPrices":
+                var count = applyPrices(message.prices);
+                sendResponse({ updated: count });
+                break;
+        }
+    });
+})();
