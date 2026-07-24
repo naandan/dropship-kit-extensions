@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - BigSeller Image Copy",
+  "short_name": "Image Copy",
+  "version": "1.0.0",
+  "description": "Menambahkan tombol salin link gambar pada variasi BigSeller.",
+  "permissions": ["clipboardWrite"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bigseller.com/web/listing/shopee/active/edit/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
