@@ -12,6 +12,10 @@
       .trim();
   }
 
+  function isProductPage() {
+    return /^\/p\//.test(window.location.pathname);
+  }
+
   function parseWeightToGrams(text) {
     var match = String(text || '').match(/([\d.]+)\s*(kg|kgs|g|gr|gram)?/i);
     if (!match) return 0;
@@ -140,6 +144,7 @@
   }
 
   function injectButton() {
+    if (!isProductPage()) return;
     if (document.getElementById('jkn-add-btn')) return;
 
     var btn = document.createElement('button');
@@ -245,10 +250,33 @@
     container.appendChild(btn);
   }
 
+  function syncButton() {
+    var btn = document.getElementById('jkn-add-btn');
+    if (isProductPage()) {
+      injectButton();
+    } else {
+      if (btn) btn.remove();
+    }
+  }
+
   injectButton();
 
   new MutationObserver(function () {
-    if (!document.getElementById('jkn-add-btn')) injectButton();
+    syncButton();
     injectGalleryCopyButton();
   }).observe(document.body, { childList: true, subtree: true });
+
+  var origPushState = history.pushState;
+  history.pushState = function () {
+    origPushState.apply(this, arguments);
+    syncButton();
+  };
+
+  var origReplaceState = history.replaceState;
+  history.replaceState = function () {
+    origReplaceState.apply(this, arguments);
+    syncButton();
+  };
+
+  window.addEventListener('popstate', syncButton);
 })();
