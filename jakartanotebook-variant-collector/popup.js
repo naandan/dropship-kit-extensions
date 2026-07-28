@@ -33,7 +33,7 @@ function unformatPrice(str) {
 }
 
 function setStatus(msg) {
-  $('status').textContent = msg;
+  $('status').innerHTML = '<span class="status-dot"></span> ' + msg;
 }
 
 function showEmpty(visible) {
@@ -55,7 +55,8 @@ async function renderList() {
   var data = await loadData();
   var keys = Object.keys(data);
 
-  $('productCount').textContent = keys.length + ' produk';
+  $('productCount').textContent = keys.length;
+  $('productCountBadge').textContent = keys.length;
 
   if (keys.length === 0) {
     showEmpty(true);
@@ -176,6 +177,74 @@ $('clearAllBtn').addEventListener('click', async function () {
   await chrome.storage.local.remove([STORAGE_KEY]);
   setStatus('Semua data dibersihkan');
   renderList();
+});
+
+$('exportCsvBtn').addEventListener('click', async function () {
+  var data = await loadData();
+  var keys = Object.keys(data);
+  if (keys.length === 0) {
+    setStatus('Tidak ada data untuk di-export');
+    return;
+  }
+
+  var csv = '\uFEFF';
+  csv += 'No,Variant,SKU,Harga JN,Harga Jual,Stok,Berat (g),Dimensi,URL\n';
+
+  keys.forEach(function (key, index) {
+    var item = data[key];
+    if (!item.sellingPrice || item.sellingPrice <= 0) {
+      item.sellingPrice = calcSellingPrice(item.rawPrice);
+    }
+    var row = [
+      index + 1,
+      '"' + (item.variant || '').replace(/"/g, '""') + '"',
+      '"' + (item.sku || '').replace(/"/g, '""') + '"',
+      item.rawPrice || 0,
+      item.sellingPrice || 0,
+      item.stock !== undefined ? item.stock : 0,
+      item.weight || 0,
+      '"' + (item.dimensions || '').replace(/"/g, '""') + '"',
+      item.url || ''
+    ].join(',');
+    csv += row + '\n';
+  });
+
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'variant-collector-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  setStatus(keys.length + ' produk di-export ke CSV');
+});
+
+$('addAllBtn').addEventListener('click', async function () {
+  var data = await loadData();
+  var keys = Object.keys(data);
+  if (keys.length === 0) {
+    setStatus('Tidak ada data');
+    return;
+  }
+
+  var lines = [];
+  keys.forEach(function (key) {
+    var item = data[key];
+    var name = item.variant || item.originalTitle || '';
+    if (name) lines.push(name);
+  });
+
+  if (lines.length === 0) {
+    setStatus('Tidak ada varian');
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    setStatus(lines.length + ' varian tersalin ke clipboard');
+  } catch (err) {
+    setStatus('Gagal copy ke clipboard');
+  }
 });
 
 renderList();

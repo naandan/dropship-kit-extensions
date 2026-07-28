@@ -83,7 +83,7 @@
   async function addProduct() {
     var product = scrapeProduct();
     if (!product.originalTitle || !product.sku) {
-      showToast('Gagal membaca data produk');
+      showToast('Gagal membaca data produk', true);
       return;
     }
 
@@ -93,7 +93,7 @@
     var data = result[STORAGE_KEY] || {};
 
     if (data[key]) {
-      showToast('Produk sudah ada di koleksi');
+      showToast('Produk sudah ada di koleksi', true);
       return;
     }
 
@@ -113,71 +113,122 @@
     showToast('Produk tersimpan');
   }
 
-  function showToast(message) {
+  function injectStyles() {
+    if (document.getElementById('jkn-vc-styles')) return;
+    var style = document.createElement('style');
+    style.id = 'jkn-vc-styles';
+    style.textContent = [
+      '#jkn-add-btn {',
+      '  position: fixed; top: 120px; right: 20px; z-index: 2147483647;',
+      '  display: flex; align-items: center; gap: 8px;',
+      '  padding: 0 18px 0 14px; height: 44px;',
+      '  background: rgba(255,255,255,0.92);',
+      '  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);',
+      '  border: 1px solid rgba(37,99,235,0.18);',
+      '  border-radius: 22px;',
+      '  color: #1e40af;',
+      '  font-size: 13px; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  cursor: pointer;',
+      '  box-shadow: 0 4px 16px rgba(37,99,235,0.18), 0 1px 3px rgba(0,0,0,0.06);',
+      '  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);',
+      '  letter-spacing: 0.2px;',
+      '  white-space: nowrap;',
+      '  line-height: 1;',
+      '}',
+      '#jkn-add-btn:hover {',
+      '  background: rgba(255,255,255,0.98);',
+      '  border-color: rgba(37,99,235,0.35);',
+      '  box-shadow: 0 8px 28px rgba(37,99,235,0.25), 0 2px 6px rgba(0,0,0,0.08);',
+      '  transform: translateY(-2px) scale(1.02);',
+      '}',
+      '#jkn-add-btn:active {',
+      '  transform: translateY(0) scale(0.98);',
+      '  box-shadow: 0 2px 8px rgba(37,99,235,0.15);',
+      '}',
+      '#jkn-add-btn svg { flex-shrink: 0; }',
+      '#jkn-add-btn .jkn-btn-label { line-height: 1; }',
+      '#jkn-add-btn .jkn-badge {',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  min-width: 18px; height: 18px; padding: 0 5px;',
+      '  background: #2563eb; color: #fff;',
+      '  border-radius: 9px;',
+      '  font-size: 10px; font-weight: 700;',
+      '  line-height: 1;',
+      '}',
+      '#jkn-toast {',
+      '  position: fixed; bottom: 24px; right: 24px; z-index: 2147483647;',
+      '  padding: 12px 20px;',
+      '  background: #16a34a; color: #fff;',
+      '  border-radius: 12px;',
+      '  font-size: 13px; font-weight: 600;',
+      '  font-family: -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  box-shadow: 0 8px 32px rgba(0,0,0,0.18);',
+      '  display: flex; align-items: center; gap: 8px;',
+      '  animation: jkn-slide-in 0.3s ease;',
+      '  line-height: 1;',
+      '}',
+      '@keyframes jkn-slide-in {',
+      '  from { opacity: 0; transform: translateX(20px); }',
+      '  to { opacity: 1; transform: translateX(0); }',
+      '}',
+      '@keyframes jkn-fade-out {',
+      '  from { opacity: 1; transform: translateX(0); }',
+      '  to { opacity: 0; transform: translateX(20px); }',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function showToast(message, isError) {
     var existing = document.getElementById('jkn-toast');
     if (existing) existing.remove();
 
     var toast = document.createElement('div');
     toast.id = 'jkn-toast';
-    toast.textContent = message;
-    toast.style.cssText = [
-      'position:fixed',
-      'bottom:24px',
-      'right:24px',
-      'padding:10px 18px',
-      'background:#16a34a',
-      'color:#fff',
-      'border-radius:8px',
-      'font-size:13px',
-      'font-weight:600',
-      'z-index:2147483647',
-      'box-shadow:0 8px 24px rgba(0,0,0,0.18)',
-      'font-family:-apple-system,BlinkMacSystemFont,sans-serif',
-      'transition:opacity 0.3s'
-    ].join(';');
+    toast.innerHTML = [
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>',
+      '<span>' + message + '</span>'
+    ].join('');
+    if (isError) {
+      toast.style.background = '#dc2626';
+    }
     document.body.appendChild(toast);
 
     setTimeout(function () {
-      toast.style.opacity = '0';
-      setTimeout(function () { toast.remove(); }, 300);
+      toast.style.animation = 'jkn-fade-out 0.25s ease forwards';
+      setTimeout(function () { toast.remove(); }, 250);
     }, 2000);
+  }
+
+  async function updateBadgeCount() {
+    var badge = document.getElementById('jkn-count-badge');
+    if (!badge) return;
+    var result = await chrome.storage.local.get(STORAGE_KEY);
+    var data = result[STORAGE_KEY] || {};
+    var count = Object.keys(data).length;
+    badge.textContent = count;
   }
 
   function injectButton() {
     if (!isProductPage()) return;
     if (document.getElementById('jkn-add-btn')) return;
 
+    injectStyles();
+
     var btn = document.createElement('button');
     btn.id = 'jkn-add-btn';
-    btn.textContent = 'Add to Collector';
-    btn.style.cssText = [
-      'position:fixed',
-      'top:120px',
-      'right:18px',
-      'z-index:2147483647',
-      'padding:10px 16px',
-      'background:#2563eb',
-      'color:#fff',
-      'border:none',
-      'border-radius:8px',
-      'font-size:13px',
-      'font-weight:600',
-      'cursor:pointer',
-      'box-shadow:0 6px 20px rgba(37,99,235,0.35)',
-      'font-family:-apple-system,BlinkMacSystemFont,sans-serif',
-      'transition:all 0.2s',
-      'letter-spacing:0.3px'
-    ].join(';');
-    btn.addEventListener('mouseenter', function () {
-      btn.style.background = '#1d4ed8';
-      btn.style.transform = 'translateY(-1px)';
+    btn.innerHTML = [
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+      '<span class="jkn-btn-label">Add to Collector</span>',
+      '<span class="jkn-badge" id="jkn-count-badge">0</span>'
+    ].join('');
+    btn.addEventListener('click', async function () {
+      await addProduct();
+      updateBadgeCount();
     });
-    btn.addEventListener('mouseleave', function () {
-      btn.style.background = '#2563eb';
-      btn.style.transform = '';
-    });
-    btn.addEventListener('click', addProduct);
     document.body.appendChild(btn);
+
+    updateBadgeCount();
   }
 
   function injectGalleryCopyButton() {
