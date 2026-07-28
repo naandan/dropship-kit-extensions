@@ -3,6 +3,7 @@
   window.__JKN_BS_EXT__ = true;
 
   var STORAGE_KEY = 'jkn_variant_data';
+  var PANEL_STORAGE_KEY = 'jkn_bs_panel_state';
   var statusEl;
 
   function normalize(text) {
@@ -283,15 +284,44 @@
     document.getElementById('jkn-paste-data').onclick = pasteData;
     document.getElementById('jkn-clear').onclick = clearData;
 
+    // State persistence
+    function savePanelState() {
+      var state = {
+        collapsed: panel.classList.contains('jkn-collapsed'),
+        top: parseInt(panel.style.top) || panel.getBoundingClientRect().top,
+        left: panel.style.left ? parseInt(panel.style.left) : null
+      };
+      chrome.storage.local.set({ [PANEL_STORAGE_KEY]: state });
+    }
+
     // State variables
     var dragStartX, dragStartY, initLeft, initTop;
     var savedLeft, savedTop;
     var isCollapsed = false;
 
-    // Initial position
-    var r = panel.getBoundingClientRect();
-    savedLeft = r.left;
-    savedTop = r.top;
+    // Restore saved state
+    chrome.storage.local.get(PANEL_STORAGE_KEY, function (result) {
+      var savedState = result[PANEL_STORAGE_KEY];
+      if (savedState) {
+        panel.style.top = savedState.top + 'px';
+        savedTop = savedState.top;
+        if (savedState.left !== null) {
+          panel.style.left = savedState.left + 'px';
+          panel.style.right = '';
+          savedLeft = savedState.left;
+        } else {
+          panel.style.left = '';
+          savedLeft = panel.getBoundingClientRect().left;
+        }
+        if (savedState.collapsed) {
+          panel.classList.add('jkn-collapsed');
+        }
+      } else {
+        var r = panel.getBoundingClientRect();
+        savedLeft = r.left;
+        savedTop = r.top;
+      }
+    });
 
     // Toggle collapse/expand
     document.getElementById('jkn-toggle-btn').addEventListener('click', function () {
@@ -303,7 +333,7 @@
         panel.style.right = '';
         isCollapsed = false;
       } else {
-        r = panel.getBoundingClientRect();
+        var r = panel.getBoundingClientRect();
         savedLeft = r.left;
         savedTop = r.top;
         panel.style.left = '';
@@ -311,6 +341,7 @@
         panel.classList.add('jkn-collapsed');
         isCollapsed = true;
       }
+      savePanelState();
     });
 
     // Drag
@@ -318,7 +349,7 @@
     header.addEventListener('mousedown', function (e) {
       if (e.target.closest('.jkn-toggle-btn')) return;
       isCollapsed = panel.classList.contains('jkn-collapsed');
-      r = panel.getBoundingClientRect();
+      var r = panel.getBoundingClientRect();
       initLeft = r.left;
       initTop = r.top;
       dragStartX = e.clientX;
@@ -359,6 +390,7 @@
       panel.classList.remove('jkn-dragging');
       document.removeEventListener('mousemove', onDrag);
       document.removeEventListener('mouseup', stopDrag);
+      savePanelState();
     }
   }
 
