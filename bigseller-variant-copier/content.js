@@ -298,75 +298,104 @@
     function buildPanel() {
         if (document.getElementById("bsvc-panel")) return;
 
-        const panel = document.createElement("div");
-        panel.id = "bsvc-panel";
-        panel.innerHTML = `
-            <div class="bsvc-title">Variant Copier</div>
-            <button id="bsvc-copy" class="bsvc-btn-primary">Salin Data</button>
-            <button id="bsvc-paste" class="bsvc-btn-primary">Tempel Data</button>
-            <button id="bsvc-clear" class="bsvc-btn-danger">Bersihkan</button>
-            <div class="bsvc-divider"></div>
-            <button id="bsvc-copy-names" class="bsvc-btn-secondary">Salin List Variasi</button>
-            <button id="bsvc-paste-names" class="bsvc-btn-secondary">Tempel List Variasi</button>
-            <div id="bsvc-status">Siap</div>
-        `;
-        document.body.appendChild(panel);
+        const PANEL_STORAGE_KEY = "bsvc_panel_state";
+        var PL = "#4934b2", PL_LIGHT = "#d4cdf4", PL_DARK = "#312375";
 
         const style = document.createElement("style");
-        style.textContent = `
-            #bsvc-panel {
-                position: fixed;
-                top: 120px;
-                right: 20px;
-                width: 170px;
-                background: #ffffff;
-                border: 2px solid #4934b2;
-                border-radius: 8px;
-                padding: 12px;
-                z-index: 2147483647;
-                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-                font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            }
-            .bsvc-title {
-                font-size: 13px;
-                font-weight: 700;
-                margin-bottom: 12px;
-                text-align: center;
-                color: #4934b2;
-                cursor: grab;
-                user-select: none;
-            }
-            #bsvc-panel button {
-                width: 100%;
-                height: 34px;
-                margin-bottom: 8px;
-                border: none;
-                border-radius: 6px;
-                cursor: pointer;
-                color: #ffffff;
-                font-weight: 600;
-                font-size: 12px;
-                transition: all 0.2s ease-in-out;
-            }
-            .bsvc-btn-primary { background: #4934b2; }
-            .bsvc-btn-primary:hover { background: #312375; transform: translateY(-1px); }
-            .bsvc-btn-danger { background: #dc2626; margin-bottom: 4px !important; }
-            .bsvc-btn-danger:hover { background: #b91c1c; transform: translateY(-1px); }
-            .bsvc-btn-secondary { background: #0891b2; }
-            .bsvc-btn-secondary:hover { background: #065f73; transform: translateY(-1px); }
-            .bsvc-divider { height: 1px; background: #d4cdf4; margin: 8px 0; }
-            .bsvc-dragging { cursor: grabbing !important; opacity: 0.9; }
-            #bsvc-status {
-                font-size: 11px;
-                text-align: center;
-                color: #4934b2;
-                margin-top: 6px;
-                font-weight: bold;
-                padding-top: 4px;
-                border-top: 1px dashed #d4cdf4;
-            }
-        `;
+        style.textContent = [
+            "#bsvc-panel {",
+            "  position: fixed; top: 120px; right: 20px; width: 175px;",
+            "  background: rgba(255,255,255,0.94);",
+            "  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);",
+            "  border: 1px solid rgba(73,52,178,0.18);",
+            "  border-radius: 14px; padding: 14px; z-index: 2147483647;",
+            "  box-shadow: 0 10px 40px -8px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.04);",
+            "  font-family: -apple-system, BlinkMacSystemFont, sans-serif;",
+            "  overflow: hidden;",
+            "  will-change: transform;",
+            "  transition: width 0.3s cubic-bezier(0.4,0,0.2,1), right 0.3s ease, border-radius 0.3s ease, padding 0.3s ease;",
+            "}",
+            "#bsvc-panel.bsvc-collapsed {",
+            "  width: 44px; right: 0;",
+            "  border-radius: 14px 0 0 14px; padding: 14px 8px;",
+            "  border-right: none;",
+            "  box-shadow: 0 4px 20px -4px rgba(0,0,0,0.12);",
+            "}",
+            ".bsvc-header {",
+            "  display: flex; align-items: center; justify-content: space-between;",
+            "  margin-bottom: 10px; cursor: grab; user-select: none;",
+            "}",
+            ".bsvc-header:active { cursor: grabbing; }",
+            ".bsvc-title {",
+            "  font-size: 13px; font-weight: 700; color: " + PL + "; white-space: nowrap;",
+            "}",
+            ".bsvc-collapsed .bsvc-title {",
+            "  writing-mode: vertical-rl; text-orientation: mixed;",
+            "  font-size: 11px; letter-spacing: 2px; margin: 0 auto;",
+            "}",
+            ".bsvc-toggle-btn {",
+            "  width: 24px; height: 24px; flex-shrink: 0; padding: 0;",
+            "  border: 1px solid rgba(73,52,178,0.15); border-radius: 6px;",
+            "  background: transparent; color: " + PL + "; cursor: pointer;",
+            "  font-size: 10px; line-height: 1; display: grid; place-items: center;",
+            "  transition: all 0.2s;",
+            "}",
+            ".bsvc-toggle-btn:hover {",
+            "  background: #f0edfa; border-color: rgba(73,52,178,0.3);",
+            "}",
+            ".bsvc-collapsed .bsvc-toggle-btn { transform: rotate(180deg); }",
+            ".bsvc-body {",
+            "  transition: opacity 0.25s ease, max-height 0.3s ease;",
+            "  max-height: 280px; opacity: 1;",
+            "}",
+            ".bsvc-collapsed .bsvc-body {",
+            "  opacity: 0; max-height: 0; overflow: hidden; pointer-events: none;",
+            "}",
+            ".bsvc-body button {",
+            "  width: 100%; height: 34px; margin-bottom: 7px; border: none;",
+            "  border-radius: 8px; cursor: pointer; color: #fff;",
+            "  font-weight: 600; font-size: 12px; transition: all 0.2s;",
+            "  font-family: inherit;",
+            "}",
+            ".bsvc-btn-primary { background: linear-gradient(135deg, " + PL + ", " + PL_DARK + "); }",
+            ".bsvc-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(73,52,178,0.3); }",
+            ".bsvc-btn-danger { background: linear-gradient(135deg, #dc2626, #b91c1c); }",
+            ".bsvc-btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(220,38,38,0.3); }",
+            ".bsvc-btn-secondary { background: linear-gradient(135deg, #0891b2, #065f73); }",
+            ".bsvc-btn-secondary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(8,145,178,0.3); }",
+            ".bsvc-divider { height: 1px; background: " + PL_LIGHT + "; margin: 7px 0; opacity: 0.5; }",
+            ".bsvc-dragging { cursor: grabbing !important; opacity: 0.9; }",
+            "#bsvc-status {",
+            "  font-size: 11px; text-align: center; color: " + PL_DARK + ";",
+            "  font-weight: 600; padding-top: 6px; margin-top: 2px;",
+            "  border-top: 1px solid rgba(73,52,178,0.1);",
+            "  transition: opacity 0.25s ease, max-height 0.3s ease, padding 0.3s ease;",
+            "  max-height: 40px; opacity: 1; overflow: hidden;",
+            "}",
+            ".bsvc-collapsed #bsvc-status {",
+            "  opacity: 0; max-height: 0; padding: 0; border: none; pointer-events: none;",
+            "}"
+        ].join("\n");
         document.head.appendChild(style);
+
+        const panel = document.createElement("div");
+        panel.id = "bsvc-panel";
+        panel.innerHTML = [
+            '<div class="bsvc-header">',
+            '  <span class="bsvc-title">Copier</span>',
+            '  <button id="bsvc-toggle-btn" class="bsvc-toggle-btn">&#9664;</button>',
+            '</div>',
+            '<div class="bsvc-body">',
+            '  <button id="bsvc-copy" class="bsvc-btn-primary">Salin Data</button>',
+            '  <button id="bsvc-paste" class="bsvc-btn-primary">Tempel Data</button>',
+            '  <button id="bsvc-clear" class="bsvc-btn-danger">Bersihkan</button>',
+            '  <div class="bsvc-divider"></div>',
+            '  <button id="bsvc-copy-names" class="bsvc-btn-secondary">Salin List Variasi</button>',
+            '  <button id="bsvc-paste-names" class="bsvc-btn-secondary">Tempel List Variasi</button>',
+            '</div>',
+            '<div id="bsvc-status">Siap</div>'
+        ].join("\n");
+        document.body.appendChild(panel);
 
         status = document.getElementById("bsvc-status");
         document.getElementById("bsvc-copy").onclick = copyData;
@@ -375,31 +404,109 @@
         document.getElementById("bsvc-copy-names").onclick = copyVariantNames;
         document.getElementById("bsvc-paste-names").onclick = pasteVariantNames;
 
-        let dragStartX, dragStartY, panelLeft, panelTop;
-        const title = panel.querySelector(".bsvc-title");
-        title.addEventListener("mousedown", (e) => {
+        function savePanelState() {
+            var state = {
+                collapsed: panel.classList.contains("bsvc-collapsed"),
+                top: parseInt(panel.style.top) || panel.getBoundingClientRect().top,
+                left: panel.style.left ? parseInt(panel.style.left) : null
+            };
+            chrome.storage.local.set({ [PANEL_STORAGE_KEY]: state });
+        }
+
+        var dragStartX, dragStartY, initLeft, initTop;
+        var savedLeft, savedTop;
+        var isCollapsed = false;
+
+        chrome.storage.local.get(PANEL_STORAGE_KEY, function (result) {
+            var savedState = result[PANEL_STORAGE_KEY];
+            if (savedState) {
+                panel.style.top = savedState.top + "px";
+                savedTop = savedState.top;
+                if (savedState.left !== null) {
+                    panel.style.left = savedState.left + "px";
+                    panel.style.right = "";
+                    savedLeft = savedState.left;
+                } else {
+                    panel.style.left = "";
+                    savedLeft = panel.getBoundingClientRect().left;
+                }
+                if (savedState.collapsed) {
+                    panel.classList.add("bsvc-collapsed");
+                }
+            } else {
+                var r = panel.getBoundingClientRect();
+                savedLeft = r.left;
+                savedTop = r.top;
+            }
+        });
+
+        document.getElementById("bsvc-toggle-btn").addEventListener("click", function () {
+            isCollapsed = panel.classList.contains("bsvc-collapsed");
+            if (isCollapsed) {
+                panel.classList.remove("bsvc-collapsed");
+                panel.style.left = savedLeft + "px";
+                panel.style.top = savedTop + "px";
+                panel.style.right = "";
+                isCollapsed = false;
+            } else {
+                var r = panel.getBoundingClientRect();
+                savedLeft = r.left;
+                savedTop = r.top;
+                panel.style.left = "";
+                panel.style.right = "";
+                panel.classList.add("bsvc-collapsed");
+                isCollapsed = true;
+            }
+            savePanelState();
+        });
+
+        var header = panel.querySelector(".bsvc-header");
+        header.addEventListener("mousedown", function (e) {
+            if (e.target.closest(".bsvc-toggle-btn")) return;
+            isCollapsed = panel.classList.contains("bsvc-collapsed");
+            var r = panel.getBoundingClientRect();
+            initLeft = r.left;
+            initTop = r.top;
             dragStartX = e.clientX;
             dragStartY = e.clientY;
-            panelLeft = panel.offsetLeft;
-            panelTop = panel.offsetTop;
             panel.classList.add("bsvc-dragging");
             document.addEventListener("mousemove", onDrag);
             document.addEventListener("mouseup", stopDrag);
         });
 
         function onDrag(e) {
-            panel.style.left = `${panelLeft + e.clientX - dragStartX}px`;
-            panel.style.top = `${panelTop + e.clientY - dragStartY}px`;
-            panel.style.right = "auto";
+            var dx = e.clientX - dragStartX;
+            var dy = e.clientY - dragStartY;
+
+            if (isCollapsed) {
+                panel.style.top = (initTop + dy) + "px";
+            } else {
+                panel.style.transform = "translate(" + dx + "px, " + dy + "px)";
+                panel.style.left = initLeft + "px";
+                panel.style.top = initTop + "px";
+                panel.style.right = "";
+            }
         }
 
-        function stopDrag() {
+        function stopDrag(e) {
+            if (!isCollapsed) {
+                var dx = e.clientX - dragStartX;
+                var dy = e.clientY - dragStartY;
+                var newLeft = initLeft + dx;
+                var newTop = initTop + dy;
+                panel.style.left = newLeft + "px";
+                panel.style.top = newTop + "px";
+                panel.style.transform = "";
+                savedLeft = newLeft;
+                savedTop = newTop;
+            } else {
+                savedTop = initTop + (e.clientY - dragStartY);
+            }
             panel.classList.remove("bsvc-dragging");
             document.removeEventListener("mousemove", onDrag);
             document.removeEventListener("mouseup", stopDrag);
+            savePanelState();
         }
-
-        console.log("Variant Copier Loaded.");
     }
 
     const observer = new MutationObserver(() => {
