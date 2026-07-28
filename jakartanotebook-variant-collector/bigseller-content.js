@@ -266,7 +266,7 @@
     panel.id = 'jkn-bs-panel';
     panel.innerHTML = [
       '<div class="jkn-bs-header">',
-      '  <span class="jkn-bs-title">JN</span>',
+      '  <span class="jkn-bs-title">Collector</span>',
       '  <button id="jkn-toggle-btn" class="jkn-toggle-btn">&#9664;</button>',
       '</div>',
       '<div class="jkn-bs-body">',
