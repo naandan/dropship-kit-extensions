@@ -56,6 +56,12 @@
         return el ? el.innerText.trim() : "";
     }
 
+    function parsePriceValue(val) {
+        if (!val) return 0;
+        var cleaned = String(val).replace(/[^0-9]/g, '');
+        return parseInt(cleaned, 10) || 0;
+    }
+
     function scanSkus() {
         const rows = getRows();
         if (rows.length === 0) return [];
@@ -64,12 +70,14 @@
         for (let i = 0; i < rows.length; i++) {
             const skuInput = getSkuInput(rows[i]);
             const variant = getVariantName(rows[i]);
+            const priceInput = getPriceInput(rows[i]);
 
             if (skuInput && skuInput.value.trim()) {
                 result.push({
                     sku: skuInput.value.trim(),
                     variant: variant,
                     rowIndex: i,
+                    currentPrice: priceInput ? parsePriceValue(priceInput.value) : 0
                 });
             }
         }
@@ -92,7 +100,10 @@
             if (!priceEntry) continue;
 
             const priceInput = getPriceInput(rows[i]);
-            if (priceInput && priceEntry.sellPrice > 0) {
+            if (!priceInput) continue;
+
+            const currentVal = parsePriceValue(priceInput.value);
+            if (priceEntry.sellPrice > 0 && priceEntry.sellPrice > currentVal) {
                 setValue(priceInput, String(priceEntry.sellPrice));
                 updated++;
             }
