@@ -1,8 +1,6 @@
 (() => {
     'use strict';
 
-    let specTable = null;
-
     function findSpecificationSection() {
         const headings = document.querySelectorAll('h1,h2,h3,h4,h5,h6');
 
@@ -31,12 +29,14 @@
     }
 
     function extractSpecification() {
-        if (!specTable) {
+        const section = findSpecificationSection();
+
+        if (!section) {
             alert('Tabel spesifikasi tidak ditemukan');
             return;
         }
 
-        const rows = specTable.querySelectorAll('tr');
+        const rows = section.table.querySelectorAll('tr');
         const result = [];
 
         rows.forEach(row => {
@@ -94,17 +94,17 @@
     }
 
     function createButton() {
-        if (document.getElementById('copy-spec-btn')) {
-            return;
-        }
-
+        const existing = document.getElementById('copy-spec-btn');
         const section = findSpecificationSection();
 
-        if (!section) {
+        if (existing && !section) {
+            existing.remove();
             return;
         }
 
-        specTable = section.table;
+        if (existing || !section) {
+            return;
+        }
 
         const button = document.createElement('button');
         button.id = 'copy-spec-btn';
@@ -129,14 +129,30 @@
         section.title.insertAdjacentElement('afterend', button);
     }
 
+    function syncButton() {
+        createButton();
+    }
+
     createButton();
 
-    const observer = new MutationObserver(() => {
-        createButton();
-    });
+    const observer = new MutationObserver(syncButton);
 
     observer.observe(document.body, {
         childList: true,
         subtree: true
     });
+
+    window.addEventListener('popstate', syncButton);
+
+    const originalPushState = history.pushState;
+    history.pushState = function () {
+        originalPushState.apply(this, arguments);
+        syncButton();
+    };
+
+    const originalReplaceState = history.replaceState;
+    history.replaceState = function () {
+        originalReplaceState.apply(this, arguments);
+        syncButton();
+    };
 })();
