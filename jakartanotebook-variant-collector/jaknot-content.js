@@ -80,6 +80,20 @@
     };
   }
 
+  function nextOrder(data) {
+    var maxOrder = 0;
+    var keys = Object.keys(data);
+    for (var i = 0; i < keys.length; i++) {
+      var order = data[keys[i]].order;
+      if (typeof order === 'number') {
+        if (order >= maxOrder) maxOrder = order + 1;
+      } else if (i + 1 >= maxOrder) {
+        maxOrder = i + 2;
+      }
+    }
+    return maxOrder;
+  }
+
   async function addProduct() {
     var product = scrapeProduct();
     if (!product.originalTitle || !product.sku) {
@@ -106,7 +120,8 @@
       weight: product.weight,
       dimensions: product.dimensions,
       stock: product.stock,
-      url: product.url
+      url: product.url,
+      order: nextOrder(data)
     };
 
     await chrome.storage.local.set({ [STORAGE_KEY]: data });

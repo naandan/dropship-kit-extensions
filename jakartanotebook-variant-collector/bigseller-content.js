@@ -14,6 +14,16 @@
       .trim();
   }
 
+  function getOrderedKeys(data) {
+    return Object.keys(data)
+      .map(function (key, index) {
+        var item = data[key];
+        return { key: key, order: typeof item.order === 'number' ? item.order : index + 1 };
+      })
+      .sort(function (a, b) { return a.order - b.order; })
+      .map(function (entry) { return entry.key; });
+  }
+
   function calcSellingPrice(rawPrice) {
     if (!rawPrice || rawPrice <= 0) return 0;
     var base;
@@ -71,7 +81,7 @@
       }
 
       var names = [];
-      Object.keys(data).forEach(function (key) {
+      getOrderedKeys(data).forEach(function (key) {
         var name = data[key].variant || data[key].originalTitle;
         if (name) names.push(name);
       });

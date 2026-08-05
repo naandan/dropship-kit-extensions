@@ -51,9 +51,19 @@ async function saveData(data) {
   await chrome.storage.local.set({ [STORAGE_KEY]: data });
 }
 
+function getOrderedKeys(data) {
+  return Object.keys(data)
+    .map(function (key, index) {
+      var item = data[key];
+      return { key: key, order: typeof item.order === 'number' ? item.order : index + 1 };
+    })
+    .sort(function (a, b) { return a.order - b.order; })
+    .map(function (entry) { return entry.key; });
+}
+
 async function renderList() {
   var data = await loadData();
-  var keys = Object.keys(data);
+  var keys = getOrderedKeys(data);
 
   $('productCount').textContent = keys.length;
   $('productCountBadge').textContent = keys.length;
@@ -181,7 +191,7 @@ $('clearAllBtn').addEventListener('click', async function () {
 
 $('exportCsvBtn').addEventListener('click', async function () {
   var data = await loadData();
-  var keys = Object.keys(data);
+  var keys = getOrderedKeys(data);
   if (keys.length === 0) {
     setStatus('Tidak ada data untuk di-export');
     return;
@@ -221,7 +231,7 @@ $('exportCsvBtn').addEventListener('click', async function () {
 
 $('addAllBtn').addEventListener('click', async function () {
   var data = await loadData();
-  var keys = Object.keys(data);
+  var keys = getOrderedKeys(data);
   if (keys.length === 0) {
     setStatus('Tidak ada data');
     return;
