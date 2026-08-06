@@ -14,6 +14,10 @@
       .trim();
   }
 
+  function isAddPage() {
+    return /\/add(\.htm)?/.test(window.location.pathname);
+  }
+
   function getOrderedKeys(data) {
     return Object.keys(data)
       .map(function (key, index) {
@@ -70,6 +74,52 @@
     el.dispatchEvent(new KeyboardEvent('keyup', opts));
   }
 
+  function waitForNode(fetcher, timeout) {
+    return new Promise(function (resolve) {
+      var start = Date.now();
+      (function poll() {
+        var el = null;
+        try { el = fetcher(); } catch (e) {}
+        if (el) return resolve(el);
+        if (Date.now() - start > timeout) return resolve(null);
+        setTimeout(poll, 120);
+      })();
+    });
+  }
+
+  function waitForRows() {
+    return new Promise(function (resolve) {
+      var start = Date.now();
+      (function poll() {
+        var rows = document.querySelectorAll('tr.vxe-body--row');
+        if (rows.length > 0) return resolve(rows);
+        if (Date.now() - start > 10000) return resolve([]);
+        setTimeout(poll, 200);
+      })();
+    });
+  }
+
+  function findVariantNameInput() {
+    var body = document.querySelector('.variation_single_body, .variation_body');
+    var selectors = [
+      'input[autoid="add_variation_second_name_text0"]',
+      'input[autoid="add_variation_first_name_text0"]',
+      'input[autoid^="add_variation"][autoid*="name_text0"]'
+    ];
+    var i, el;
+    for (i = 0; i < selectors.length; i++) {
+      el = (body ? body.querySelector(selectors[i]) : null) || document.querySelector(selectors[i]);
+      if (el) return el;
+    }
+    el = (body ? body.querySelector('input[autoid], input.ant-input, input[type="text"]') : null) ||
+      document.querySelector('.variation_single_body input[autoid], .variation_single_body input.ant-input');
+    return el || null;
+  }
+
+  function waitForNameInput() {
+    return waitForNode(findVariantNameInput, 6000);
+  }
+
   async function pasteNames() {
     try {
       var result = await chrome.storage.local.get(STORAGE_KEY);
@@ -91,9 +141,9 @@
         return;
       }
 
-      var container = document.querySelector('.variation_single_body');
-      if (!container) {
-        statusEl.textContent = 'Container tidak ditemukan';
+      var input = await waitForNameInput();
+      if (!input) {
+        statusEl.textContent = 'Input variasi tidak ditemukan';
         return;
       }
 
@@ -101,20 +151,20 @@
       for (var i = 0; i < names.length; i++) {
         statusEl.textContent = 'Menambahkan ' + (i + 1) + '/' + names.length + '...';
 
-        var input = container.querySelector(
-          'input[autoid="add_variation_second_name_text0"], .com_input_box input.ant-input'
-        );
-        if (!input) continue;
+        if (!input.isConnected) {
+          input = await waitForNode(findVariantNameInput, 4000);
+          if (!input) continue;
+        }
 
         var maxlen = parseInt(input.getAttribute('maxlength')) || 20;
         setValue(input, names[i].slice(0, maxlen));
-        await new Promise(function (r) { setTimeout(r, 50); });
+        await new Promise(function (r) { setTimeout(r, 80); });
         dispatchEnter(input);
         added++;
-        await new Promise(function (r) { setTimeout(r, 300); });
+        await new Promise(function (r) { setTimeout(r, 350); });
       }
 
-      statusEl.textContent = added > 0 ? added + ' Ditambahkan' : 'Gagal tambah';
+      statusEl.textContent = added > 0 ? added + ' Ditambahkan' + (isAddPage() ? ', lalu Tempel Data' : '') : 'Gagal tambah';
     } catch (err) {
       console.error('Paste Names Error:', err);
       statusEl.textContent = 'Gagal tempel nama';
@@ -142,9 +192,9 @@
         };
       });
 
-      var rows = document.querySelectorAll('tr.vxe-body--row');
+      var rows = await waitForRows();
       if (rows.length === 0) {
-        statusEl.textContent = 'Tabel tidak ditemukan';
+        statusEl.textContent = 'Tabel variasi tidak ditemukan. Tempel Nama dulu, lalu tunggu tabel muncul.';
         return;
       }
 
@@ -406,7 +456,18 @@
 
   buildPanel();
 
-  new MutationObserver(function () {
+  function ensurePanel() {
+    if (!document.body) return;
     buildPanel();
-  }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensurePanel);
+  } else {
+    ensurePanel();
+  }
+
+  new MutationObserver(function () {
+    ensurePanel();
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();

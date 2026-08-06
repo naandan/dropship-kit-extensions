@@ -1,4 +1,4 @@
-# Dropship Kit - JakartaNotebook Variant Collector v1.0.0
+# Dropship Kit - JakartaNotebook Variant Collector v1.1.0
 
 Kumpulkan data produk dari JakartaNotebook (SKU, harga, berat, dimensi) lalu tempel ke BigSeller.
 
@@ -12,7 +12,7 @@ Kumpulkan data produk dari JakartaNotebook (SKU, harga, berat, dimensi) lalu tem
 Extension berjalan di halaman berikut:
 
 - `https://www.jakartanotebook.com/p/*` -- menambahkan tombol "Add to Collector"
-- `https://www.bigseller.com/web/listing/shopee/active/edit/*` -- panel tempel data
+- `https://www.bigseller.com/web/listing/shopee/*` -- panel tempel data (add `add.htm` & edit `active/edit/*`)
 
 ## Fitur
 
