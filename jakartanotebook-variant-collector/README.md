@@ -12,7 +12,8 @@ Kumpulkan data produk dari JakartaNotebook (SKU, harga, berat, dimensi) lalu tem
 Extension berjalan di halaman berikut:
 
 - `https://www.jakartanotebook.com/p/*` -- menambahkan tombol "Add to Collector"
-- `https://www.bigseller.com/web/listing/shopee/*` -- panel tempel data (add `add.htm` & edit `active/edit/*`)
+- `https://www.bigseller.com/web/listing/shopee/active/edit/*` -- panel tempel data (edit)
+- `https://www.bigseller.com/web/listing/shopee/add.htm*` -- panel tempel data (add)
 
 ## Fitur
 
