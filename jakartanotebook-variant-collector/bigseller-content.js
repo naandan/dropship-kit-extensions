@@ -171,6 +171,21 @@
     }
   }
 
+  function findItemByText(text, matchItems) {
+    var norm = normalize(text);
+    if (!norm) return null;
+    for (var i = 0; i < matchItems.length; i++) {
+      if (matchItems[i].normName === norm || matchItems[i].normName20 === norm) {
+        return matchItems[i].item;
+      }
+    }
+    return null;
+  }
+
+  function cellText(cell) {
+    return String(cell ? (cell.innerText || cell.textContent || '') : '').trim();
+  }
+
   async function pasteData() {
     try {
       var result = await chrome.storage.local.get(STORAGE_KEY);
@@ -181,13 +196,15 @@
         return;
       }
 
-      var items = Object.keys(data).map(function (key) {
+      var matchItems = Object.keys(data).map(function (key) {
         var item = data[key];
         if (!item.sellingPrice || item.sellingPrice <= 0) {
           item.sellingPrice = calcSellingPrice(item.rawPrice);
         }
+        var name = item.variant || item.originalTitle || '';
         return {
-          normName: normalize(item.variant || item.originalTitle),
+          normName: normalize(name),
+          normName20: normalize(String(name).slice(0, 20)),
           item: item
         };
       });
@@ -198,18 +215,29 @@
         return;
       }
 
+      var nameColIndex = 1;
       var updated = 0;
+      var firstRowCells = null;
+
       for (var i = 0; i < rows.length; i++) {
-        var rowName = rows[i].querySelector('td:nth-child(2)')?.innerText?.trim();
-        if (!rowName) continue;
+        var cells = rows[i].querySelectorAll('td');
+        if (cells.length === 0) continue;
 
-        var normRowName = normalize(rowName);
-        var match = null;
+        if (firstRowCells === null) {
+          firstRowCells = Array.prototype.slice.call(cells).map(cellText);
+        }
 
-        for (var j = 0; j < items.length; j++) {
-          if (items[j].normName === normRowName) {
-            match = items[j].item;
-            break;
+        var nameCell = cells[nameColIndex] || cells[0];
+        var match = findItemByText(cellText(nameCell), matchItems);
+
+        if (!match) {
+          for (var c = 0; c < cells.length; c++) {
+            var found = findItemByText(cellText(cells[c]), matchItems);
+            if (found) {
+              match = found;
+              nameColIndex = c;
+              break;
+            }
           }
         }
 
@@ -230,7 +258,15 @@
         await new Promise(function (r) { setTimeout(r, 60); });
       }
 
-      statusEl.textContent = updated > 0 ? updated + ' Di-tempel' : '0 Di-tempel (Beda nama)';
+      if (updated > 0) {
+        statusEl.textContent = updated + ' Di-tempel';
+      } else {
+        var preview = (firstRowCells || ['?'])
+          .slice(0, 4)
+          .map(function (t) { return t.length > 30 ? t.slice(0, 30) + '…' : t; })
+          .join(' | ');
+        statusEl.textContent = '0 Di-tempel. Baris1: [' + preview + ']';
+      }
     } catch (err) {
       console.error('Paste Data Error:', err);
       statusEl.textContent = 'Gagal tempel data';

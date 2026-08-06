@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Dropship Kit - JakartaNotebook Variant Collector",
   "short_name": "JN Variant Collector",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Kumpulkan data produk dari JakartaNotebook lalu tempel ke BigSeller.",
   "permissions": ["storage"],
   "action": {
