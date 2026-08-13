@@ -60,7 +60,16 @@
 
     var sku = getTextByLabel('SKU');
 
-    var priceEl = document.querySelector('.sc-hxOtrs');
+    var priceEl = document.querySelector('.sc-jIOsUb');
+    if (!priceEl) {
+      var priceCandidates = document.querySelectorAll('div');
+      for (var p = 0; p < priceCandidates.length; p++) {
+        if (/^Rp\s*[\d.,]+$/.test(priceCandidates[p].textContent.trim())) {
+          priceEl = priceCandidates[p];
+          break;
+        }
+      }
+    }
     var rawPrice = priceEl ? parsePrice(priceEl.textContent) : 0;
 
     var weightText = getTextByLabel('Berat Produk');

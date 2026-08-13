@@ -18,6 +18,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | `jakmall-sku-copy` | Dropship Kit - Jakmall SKU Copy | Jakmall | Tambah tombol salin semua SKU di popup detail produk Jakmall. |
 | `resi-wa` | Dropship Kit - Resi WA | Shopee & BigSeller | Ambil data label PDF dan susun pesan WhatsApp. |
 | `shopee-jakmall-sku-extractor` | Dropship Kit - Shopee Jakmall SKU Extractor | Shopee/Jakmall | Ambil SKU dari halaman aktif dan salin sebagai teks atau array. |
+| `shopee-variant-copier` | Dropship Kit - Shopee Variant Copier | Shopee Seller | Copy data variasi antar halaman edit produk dengan pencocokan nama. |
 | `shopee-variation-editor` | Dropship Kit - Shopee Variation Editor | Shopee Seller | Edit harga, stok, dan SKU variasi dengan filter dan preview. |
 | `xiapibuy-shopee-redirect` | Dropship Kit - Xiapibuy Redirect | Xiapibuy/Shopee | Redirect link Xiapibuy ke Shopee. |
 
@@ -31,6 +32,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | `jakmall-sku-copy` | `https://www.jakmall.com/mitra/purchase-history?tab_detail%5B0%5D=status_need_process&tab=marketplace_order&tab_detail=status_need_process` |
 | `resi-wa` | `https://seller.shopee.co.id/awbprint*` dan `https://b1.bigseller.pro/temp/label/*` |
 | `shopee-jakmall-sku-extractor` | `https://www.jakmall.com/mitra/store-profiles/manage/sku` dan `https://seller.shopee.co.id/portal/product/list/live/all` |
+| `shopee-variant-copier` | Halaman edit produk Shopee: `https://seller.shopee.co.id/portal/product/...` |
 | `shopee-variation-editor` | Halaman edit produk Shopee: `https://seller.shopee.co.id/portal/product/...` |
 | `xiapibuy-shopee-redirect` | Link `https://id.xiapibuy.com/...` |
 
