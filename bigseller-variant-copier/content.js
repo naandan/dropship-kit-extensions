@@ -62,6 +62,50 @@
         }
     }
 
+    function getTikTokRowFields(row) {
+        const cells = row.querySelectorAll("td");
+        const fields = { sku: null, price: null, weight: null, stock: null };
+
+        fields.sku =
+            row.querySelector("input.bs_antd_input") ||
+            row.querySelector("input.ant-input:not([readonly])") ||
+            null;
+
+        fields.price = row.querySelector("input.prefix_ipt") || null;
+
+        for (const td of cells) {
+            const suffix = td.querySelector(".ant-input-suffix");
+            if (suffix && /kg/i.test(suffix.textContent || "")) {
+                fields.weight = td.querySelector("input");
+                break;
+            }
+        }
+
+        if (!fields.weight) {
+            fields.weight = row.querySelector(
+                'input[placeholder*="kg"], input[placeholder*="berat"], input[placeholder*="Berat"], input[placeholder*="重量"]'
+            ) || null;
+        }
+
+        const used = new Set(
+            [fields.sku, fields.price, fields.weight].filter(Boolean)
+        );
+
+        for (const td of cells) {
+            const input = td.querySelector("input");
+            if (!input || used.has(input)) continue;
+            if (input.readOnly || input.hasAttribute("readonly")) continue;
+            const autoid = input.getAttribute("autoid") || "";
+            if (autoid.indexOf("variation_size_button") === 0) continue;
+            const type = (input.getAttribute("type") || "text").toLowerCase();
+            if (type === "checkbox" || type === "button" || type === "submit" || type === "hidden") continue;
+            fields.stock = input;
+            break;
+        }
+
+        return fields;
+    }
+
     async function copyData() {
         if (!checkStorage()) return;
 
@@ -83,7 +127,10 @@
                     const sku = row.querySelector('input[autoid^="variation_sku_text_"]')?.value || "";
                     const stock = row.querySelector('input[autoid^="variation_stock_text_"]')?.value || "";
                     const price = row.querySelector('input[autoid^="variation_price_text_"]')?.value || "";
-                    const weight = row.querySelector('input[autoid^="variation_weight_size_text_"]')?.value || "";
+                    let weight = row.querySelector('input[autoid^="variation_weight_size_text_"]')?.value || "";
+                    if (!weight) {
+                        weight = row.querySelector('input[placeholder*="kg"], input[placeholder*="berat"], input[placeholder*="Berat"]')?.value || "";
+                    }
 
                     data[normalize(variant)] = { variant, sku, stock, price, weight };
                 });
@@ -95,16 +142,14 @@
                 }
 
                 rows.forEach(row => {
-                    const tds = row.querySelectorAll("td");
-                    if (tds.length < 5) return;
-
-                    const variant = tds[1]?.innerText?.trim();
+                    const variant = row.querySelector("td:nth-child(2)")?.innerText?.trim();
                     if (!variant) return;
 
-                    const sku = row.querySelector("input.ant-input")?.value || "";
-                    const price = row.querySelector("input.prefix_ipt")?.value || "";
-                    const stock = tds[6]?.querySelector("input")?.value || "";
-                    const weight = tds[5]?.querySelector("input.ant-input")?.value || "";
+                    const fields = getTikTokRowFields(row);
+                    const sku = fields.sku?.value || "";
+                    const price = fields.price?.value || "";
+                    const stock = fields.stock?.value || "";
+                    const weight = fields.weight?.value || "";
 
                     data[normalize(variant)] = { variant, sku, stock, price, weight };
                 });
@@ -204,27 +249,21 @@
                 }
 
                 for (const row of rows) {
-                    const tds = row.querySelectorAll("td");
-                    if (tds.length < 5) continue;
-
-                    const variant = tds[1]?.innerText?.trim();
+                    const variant = row.querySelector("td:nth-child(2)")?.innerText?.trim();
                     const source = findExactDataByVariantName(variant, data);
                     if (!source) continue;
 
-                    const skuInput = row.querySelector("input.ant-input");
-                    const priceInput = row.querySelector("input.prefix_ipt");
-                    const stockInput = tds[6]?.querySelector("input");
-                    const weightInput = tds[5]?.querySelector("input.ant-input");
+                    const fields = getTikTokRowFields(row);
 
-                    if (skuInput && source.sku) setValue(skuInput, source.sku);
-                    if (priceInput && source.price) setValue(priceInput, source.price);
-                    if (stockInput && source.stock) setValue(stockInput, source.stock);
-                    if (weightInput && source.weight) {
+                    if (fields.sku && source.sku) setValue(fields.sku, source.sku);
+                    if (fields.price && source.price) setValue(fields.price, source.price);
+                    if (fields.stock && source.stock) setValue(fields.stock, source.stock);
+                    if (fields.weight && source.weight) {
                         let weightVal = parseFloat(source.weight);
                         if (!isNaN(weightVal) && weightVal > 100) {
                             weightVal = weightVal / 1000;
                         }
-                        setValue(weightInput, weightVal.toString());
+                        setValue(fields.weight, weightVal.toString());
                     }
 
                     updated++;
