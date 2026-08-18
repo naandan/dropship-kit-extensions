@@ -17,6 +17,7 @@
     {
       "matches": [
         "https://www.bigseller.com/web/listing/shopee/active/edit/*",
+        "https://www.bigseller.com/web/listing/shopee/edit/*",
         "https://www.bigseller.com/web/listing/tiktok/edit/*"
       ],
       "js": ["content.js"],
