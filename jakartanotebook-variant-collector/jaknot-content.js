@@ -69,6 +69,14 @@
           break;
         }
       }
+    } else {
+      var priceChildren = priceEl.querySelectorAll('div');
+      for (var c = 0; c < priceChildren.length; c++) {
+        if (/^Rp\s*[\d.,]+$/.test(priceChildren[c].textContent.trim())) {
+          priceEl = priceChildren[c];
+          break;
+        }
+      }
     }
     var rawPrice = priceEl ? parsePrice(priceEl.textContent) : 0;
 
