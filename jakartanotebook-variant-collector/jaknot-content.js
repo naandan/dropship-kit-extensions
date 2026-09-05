@@ -60,22 +60,13 @@
 
     var sku = getTextByLabel('SKU');
 
-    var priceEl = document.querySelector('.sc-jIOsUb');
-    if (!priceEl) {
-      var priceCandidates = document.querySelectorAll('div');
-      for (var p = 0; p < priceCandidates.length; p++) {
-        if (/^Rp\s*[\d.,]+$/.test(priceCandidates[p].textContent.trim())) {
-          priceEl = priceCandidates[p];
-          break;
-        }
-      }
-    } else {
-      var priceChildren = priceEl.querySelectorAll('div');
-      for (var c = 0; c < priceChildren.length; c++) {
-        if (/^Rp\s*[\d.,]+$/.test(priceChildren[c].textContent.trim())) {
-          priceEl = priceChildren[c];
-          break;
-        }
+    var priceEl = null;
+    var priceCandidates = document.querySelectorAll('span, div');
+    for (var p = 0; p < priceCandidates.length; p++) {
+      var priceText = priceCandidates[p].textContent.trim();
+      if (/^Rp\s*[\d.,]+$/.test(priceText)) {
+        priceEl = priceCandidates[p];
+        break;
       }
     }
     var rawPrice = priceEl ? parsePrice(priceEl.textContent) : 0;
