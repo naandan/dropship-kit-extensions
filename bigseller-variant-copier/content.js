@@ -290,7 +290,9 @@
                 return;
             }
 
-            const container = document.querySelector(".variation_single_body");
+            const container =
+                document.querySelector(".variation_single_body") ||
+                document.body;
             if (!container) {
                 status.textContent = "Container tidak ditemukan";
                 return;
@@ -303,14 +305,26 @@
                 status.textContent = `Menambahkan ${i + 1}/${names.length}...`;
 
                 const input = container.querySelector(
-                    'input[autoid="add_variation_second_name_text0"], .com_input_box input.ant-input'
+                    'input[autoid="add_variation_second_name_text0"], ' +
+                    '.com_input_box input.ant-input, ' +
+                    'input.bs-new-input__native[maxlength]'
                 );
                 if (!input) continue;
 
-                const maxlen = parseInt(input.getAttribute("maxlength")) || 20;
+                const maxlen = parseInt(input.getAttribute("maxlength")) || 50;
                 setValue(input, name.slice(0, maxlen));
                 await new Promise(r => setTimeout(r, 50));
-                dispatchEnter(input);
+
+                const inputWrapper = input.closest(".bs-new-input");
+                const addButton = Array.from(
+                    inputWrapper?.querySelectorAll("button") || []
+                ).find(button => /tambah/i.test(button.textContent || ""));
+
+                if (addButton) {
+                    addButton.click();
+                } else {
+                    dispatchEnter(input);
+                }
 
                 added++;
                 await new Promise(r => setTimeout(r, 300));
