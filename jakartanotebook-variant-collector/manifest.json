@@ -18,7 +18,8 @@
     {
 "matches": [
         "https://www.bigseller.com/web/listing/shopee/active/edit/*",
-        "https://www.bigseller.com/web/listing/shopee/add.htm*"
+        "https://www.bigseller.com/web/listing/shopee/add.htm*",
+        "https://www.bigseller.com/web/listing/shopee/edit/*"
       ],
       "js": ["bigseller-content.js"],
       "run_at": "document_idle"
