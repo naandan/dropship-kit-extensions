@@ -100,18 +100,26 @@
     return panel;
   }
 
-  function findDownloadSdJobUrl() {
-    const entries = performance.getEntriesByType("resource");
+  function findBlobPdfUrl() {
+    const selectors = [
+      'iframe[src^="blob:https://seller.shopee.co.id/"]',
+      'embed[src^="blob:https://seller.shopee.co.id/"]',
+      'object[data^="blob:https://seller.shopee.co.id/"]',
+      '[src^="blob:https://seller.shopee.co.id/"]',
+      '[data^="blob:https://seller.shopee.co.id/"]'
+    ];
 
-    const urls = entries
-      .map(e => e.name)
-      .filter(url => url.includes("/api/v3/logistics/download_sd_job"));
-
-    if (!urls.length) {
-      throw new Error("Request download_sd_job belum ketemu. Tunggu label PDF muncul, lalu klik lagi.");
+    for (const selector of selectors) {
+      const el = document.querySelector(selector);
+      if (el) {
+        const url = el.src || el.data;
+        if (url?.startsWith("blob:https://seller.shopee.co.id/")) {
+          return url;
+        }
+      }
     }
 
-    return urls[urls.length - 1];
+    throw new Error("Blob PDF tidak ditemukan di halaman. Pastikan label sudah dimuat.");
   }
 
   function getPdfUrl() {
@@ -222,7 +230,7 @@
     statusEl.textContent = text;
   };
 
-  extractBtn.addEventListener("click", async () => {
+extractBtn.addEventListener("click", async () => {
     try {
       extractBtn.disabled = true;
       copyBtn.disabled = true;
@@ -230,8 +238,8 @@
       let url;
 
       if (isShopee) {
-        setStatus("Cari request download_sd_job...");
-        url = findDownloadSdJobUrl();
+        setStatus("Cari blob PDF di halaman...");
+        url = findBlobPdfUrl();
       } else if (isBigSeller) {
         setStatus("Ambil PDF dari halaman...");
         url = getPdfUrl();
