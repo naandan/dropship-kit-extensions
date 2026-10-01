@@ -28,14 +28,44 @@
     return Math.round(value);
   }
 
-  function scrapeStock() {
-    var branches = document.querySelectorAll('[data-stock-remaining-zero]');
-    for (var i = 0; i < branches.length; i++) {
-      var divs = branches[i].querySelectorAll('div');
-      for (var j = 0; j < divs.length; j++) {
-        if (divs[j].textContent.trim() === 'Tersedia') return 399;
+  function scrapeStock(sku) {
+    var nextData = document.getElementById('__NEXT_DATA__');
+    if (nextData && sku) {
+      var pageData;
+      try {
+        pageData = JSON.parse(nextData.textContent);
+      } catch (error) {
+        console.warn('JN Variant Collector: gagal membaca data halaman untuk stok', error);
+      }
+
+      var pageProps = pageData && pageData.props && pageData.props.pageProps;
+      var apolloState = pageProps && pageProps.apolloState;
+      var productSku = apolloState && apolloState['ProductSKU:' + sku];
+      var allowedBranches = [
+        'Gudang Online Jakarta Barat',
+        'Jaknot Benhil',
+        'Jaknot Central Park Mall',
+        'Jaknot Kelapa Gading',
+        'Jaknot Tangerang',
+        'Jaknot Cikupa'
+      ];
+
+      if (productSku && Array.isArray(productSku.stockAvailabilities)) {
+        for (var a = 0; a < productSku.stockAvailabilities.length; a++) {
+          var availabilityRef = productSku.stockAvailabilities[a].__ref;
+          var availability = availabilityRef && apolloState[availabilityRef];
+          if (!availability || allowedBranches.indexOf(availability.name) === -1 || !availability.isAvailable) {
+            continue;
+          }
+          if (availability.type === 'TERSEDIA' || /^Tersedia\b/i.test(String(availability.text || ''))) {
+            return 399;
+          }
+        }
+
+        return 0;
       }
     }
+
     return 0;
   }
 
@@ -75,7 +105,7 @@
     var weightGrams = parseWeightToGrams(weightText);
 
     var dimensions = getTextByLabel('Dimensi Kemasan');
-    var stock = scrapeStock();
+    var stock = scrapeStock(sku);
 
     return {
       originalTitle: title,
