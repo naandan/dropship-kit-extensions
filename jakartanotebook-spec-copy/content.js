@@ -5,7 +5,7 @@
         const headings = document.querySelectorAll('h1,h2,h3,h4,h5,h6');
 
         for (const heading of headings) {
-            if (heading.textContent.trim().toLowerCase() !== 'spesifikasi') {
+            if (!heading.textContent.trim().toLowerCase().includes('spesifikasi')) {
                 continue;
             }
 
@@ -28,6 +28,32 @@
         return null;
     }
 
+    function getLines(element) {
+        return element.innerText
+            .split('\n')
+            .map(value => value.trim())
+            .filter(Boolean);
+    }
+
+    function addSpecification(result, label, value) {
+        const lines = getLines(value);
+
+        if (!label || !lines.length) return;
+
+        if (label.toLowerCase() === 'lain-lain') {
+            result.push(...lines);
+            return;
+        }
+
+        if (lines.length === 1) {
+            result.push(`${label}: ${lines[0]}`);
+            return;
+        }
+
+        result.push(`${label}:`);
+        lines.forEach(line => result.push(`- ${line}`));
+    }
+
     function extractSpecification() {
         const section = findSpecificationSection();
 
@@ -45,30 +71,8 @@
             if (cells.length < 2) return;
 
             const label = cells[0].innerText.trim();
-            const value = cells[1].innerText.trim();
 
-            if (!label || !value) return;
-
-            const lines = value
-                .split('\n')
-                .map(v => v.trim())
-                .filter(Boolean);
-
-            if (label.toLowerCase() === 'lain-lain') {
-                result.push(...lines);
-                return;
-            }
-
-            if (lines.length === 1) {
-                result.push(`${label}: ${lines[0]}`);
-                return;
-            }
-
-            result.push(`${label}:`);
-
-            lines.forEach(line => {
-                result.push(`- ${line}`);
-            });
+            addSpecification(result, label, cells[1]);
         });
 
         const output = result.join('\n');
@@ -112,6 +116,8 @@
         button.textContent = 'Salin';
 
         Object.assign(button.style, {
+            display: 'block',
+            width: 'fit-content',
             marginBottom: '15px',
             padding: '4px 10px',
             fontSize: '12px',
