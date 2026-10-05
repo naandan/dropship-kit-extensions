@@ -3,6 +3,32 @@
   window.__JKN_VC_EXT__ = true;
 
   const STORAGE_KEY = 'jkn_variant_data';
+  const GRAPHQL_URL = 'https://graphql.jakartanotebook.com/graphql/v3';
+  const PRODUCT_QUERY = [
+    'query ProductDetailPageData($productIDWithPrefix: String!) {',
+    '  productById(id: $productIDWithPrefix) {',
+    '    id',
+    '    name',
+    '    weight { unit value }',
+    '    skus {',
+    '      id',
+    '      slug',
+    '      color { name }',
+    '      stockAvailabilities { name isAvailable text type shoppingLocationId }',
+    '      stocks { branchId stockRemaining }',
+    '    }',
+    '  }',
+    '}'
+  ].join('\n');
+  const ALLOWED_BRANCHES = [
+    'Gudang Online Jakarta Barat',
+    'Jaknot Benhil',
+    'Jaknot Central Park Mall',
+    'Jaknot Kelapa Gading',
+    'Jaknot Tangerang',
+    'Jaknot Cikupa'
+  ];
+  const MAX_COLLECTED_STOCK = 399;
 
   function normalize(text) {
     return String(text || '')
@@ -28,45 +54,135 @@
     return Math.round(value);
   }
 
-  function scrapeStock(sku) {
+  function getPageData() {
     var nextData = document.getElementById('__NEXT_DATA__');
-    if (nextData && sku) {
-      var pageData;
-      try {
-        pageData = JSON.parse(nextData.textContent);
-      } catch (error) {
-        console.warn('JN Variant Collector: gagal membaca data halaman untuk stok', error);
+    if (!nextData) return null;
+    try {
+      return JSON.parse(nextData.textContent);
+    } catch (error) {
+      console.warn('JN Variant Collector: gagal membaca data halaman', error);
+      return null;
+    }
+  }
+
+  function findProductId(pageData, title) {
+    var pathname = window.location.pathname.replace(/\/+$/, '');
+    var pathSlug = pathname.split('/').pop();
+    var pageProps = pageData && pageData.props && pageData.props.pageProps;
+    var pending = pageProps ? [pageProps] : [];
+    var visited = 0;
+
+    while (pending.length && visited < 10000) {
+      var current = pending.pop();
+      visited++;
+      if (!current || typeof current !== 'object') continue;
+
+      if (typeof current.productIDWithPrefix === 'string') return current.productIDWithPrefix;
+      if (typeof current.productId === 'string') return current.productId;
+
+      if (typeof current.id === 'string') {
+        if (current.canonicalSlug === pathSlug ||
+            (current.__typename === 'Product' && current.name === title)) {
+          return current.id;
+        }
       }
 
-      var pageProps = pageData && pageData.props && pageData.props.pageProps;
-      var apolloState = pageProps && pageProps.apolloState;
-      var productSku = apolloState && apolloState['ProductSKU:' + sku];
-      var allowedBranches = [
-        'Gudang Online Jakarta Barat',
-        'Jaknot Benhil',
-        'Jaknot Central Park Mall',
-        'Jaknot Kelapa Gading',
-        'Jaknot Tangerang',
-        'Jaknot Cikupa'
-      ];
-
-      if (productSku && Array.isArray(productSku.stockAvailabilities)) {
-        for (var a = 0; a < productSku.stockAvailabilities.length; a++) {
-          var availabilityRef = productSku.stockAvailabilities[a].__ref;
-          var availability = availabilityRef && apolloState[availabilityRef];
-          if (!availability || allowedBranches.indexOf(availability.name) === -1 || !availability.isAvailable) {
-            continue;
-          }
-          if (availability.type === 'TERSEDIA' || /^Tersedia\b/i.test(String(availability.text || ''))) {
-            return 399;
-          }
-        }
-
-        return 0;
+      var keys = Object.keys(current);
+      for (var i = 0; i < keys.length; i++) {
+        var value = current[keys[i]];
+        if (value && typeof value === 'object') pending.push(value);
       }
     }
 
+    var pathParts = pathname.split('/');
+    for (var p = 0; p < pathParts.length; p++) {
+      if (/^[A-Za-z0-9]{6}$/.test(pathParts[p])) return pathParts[p];
+    }
+    return '';
+  }
+
+  function parseAvailabilityCount(availability) {
+    var match = String(availability.text || '').match(/sisa\s+(\d+)/i);
+    if (match) return parseInt(match[1], 10);
+    if (availability.type === 'TERSEDIA' || /^Tersedia\b/i.test(String(availability.text || ''))) {
+      return MAX_COLLECTED_STOCK;
+    }
     return 0;
+  }
+
+  function getStock(sku) {
+    var availabilityByBranch = {};
+    var availabilities = Array.isArray(sku.stockAvailabilities) ? sku.stockAvailabilities : [];
+
+    for (var i = 0; i < availabilities.length; i++) {
+      var availability = availabilities[i];
+      if (ALLOWED_BRANCHES.indexOf(availability.name) === -1 || !availability.isAvailable) continue;
+      availabilityByBranch[availability.shoppingLocationId] = availability;
+      if (parseAvailabilityCount(availability) >= MAX_COLLECTED_STOCK) return MAX_COLLECTED_STOCK;
+    }
+
+    var total = 0;
+    var stocks = Array.isArray(sku.stocks) ? sku.stocks : [];
+    for (var s = 0; s < stocks.length; s++) {
+      var branchStock = stocks[s];
+      var matchingAvailability = availabilityByBranch[branchStock.branchId];
+      if (!matchingAvailability) continue;
+
+      var hasRemaining = branchStock.stockRemaining !== null && branchStock.stockRemaining !== undefined;
+      var remaining = Number(branchStock.stockRemaining);
+      total += hasRemaining && Number.isFinite(remaining) && remaining >= 0
+        ? remaining
+        : parseAvailabilityCount(matchingAvailability);
+      if (total >= MAX_COLLECTED_STOCK) return MAX_COLLECTED_STOCK;
+    }
+
+    return total;
+  }
+
+  async function fetchProductData(productId) {
+    var response = await fetch(GRAPHQL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operationName: 'ProductDetailPageData',
+        variables: { productIDWithPrefix: productId },
+        query: PRODUCT_QUERY
+      })
+    });
+    if (!response.ok) {
+      throw new Error('GraphQL JakartaNotebook merespons HTTP ' + response.status);
+    }
+
+    var result = await response.json();
+    if (Array.isArray(result.errors) && result.errors.length) {
+      throw new Error(result.errors[0].message || 'Query GraphQL JakartaNotebook gagal');
+    }
+    var product = result.data && result.data.productById;
+    if (!product || !Array.isArray(product.skus) || product.skus.length === 0) {
+      throw new Error('Data produk/SKU tidak ditemukan dari GraphQL');
+    }
+    return product;
+  }
+
+  function findProductSku(product, scrapedSku) {
+    if (scrapedSku) {
+      var normalizedSku = scrapedSku.trim().toLowerCase();
+      for (var i = 0; i < product.skus.length; i++) {
+        if (String(product.skus[i].id).trim().toLowerCase() === normalizedSku) return product.skus[i];
+      }
+    }
+
+    if (product.skus.length === 1) return product.skus[0];
+
+    var path = window.location.pathname.toLowerCase();
+    for (var s = 0; s < product.skus.length; s++) {
+      var sku = product.skus[s];
+      if ((sku.slug && path.indexOf(String(sku.slug).toLowerCase()) !== -1) ||
+          (sku.color && sku.color.name && path.endsWith(String(sku.color.name).toLowerCase()))) {
+        return sku;
+      }
+    }
+    throw new Error('SKU halaman tidak cocok dengan data GraphQL');
   }
 
   function parsePrice(text) {
@@ -105,15 +221,12 @@
     var weightGrams = parseWeightToGrams(weightText);
 
     var dimensions = getTextByLabel('Dimensi Kemasan');
-    var stock = scrapeStock(sku);
-
     return {
       originalTitle: title,
       sku: sku,
       rawPrice: rawPrice,
       weight: weightGrams,
       dimensions: dimensions,
-      stock: stock,
       url: window.location.href
     };
   }
@@ -134,8 +247,22 @@
 
   async function addProduct() {
     var product = scrapeProduct();
-    if (!product.originalTitle || !product.sku) {
-      showToast('Gagal membaca data produk', true);
+    try {
+      var productId = findProductId(getPageData(), product.originalTitle);
+      if (!productId) throw new Error('ID produk tidak ditemukan di halaman');
+      var graphqlProduct = await fetchProductData(productId);
+      var graphqlSku = findProductSku(graphqlProduct, product.sku);
+      product.originalTitle = product.originalTitle || graphqlProduct.name || '';
+      product.sku = product.sku || graphqlSku.id;
+      product.stock = getStock(graphqlSku);
+      if (!product.weight && graphqlProduct.weight) {
+        product.weight = parseWeightToGrams(graphqlProduct.weight.value + ' ' + graphqlProduct.weight.unit);
+      }
+      if (!product.originalTitle) throw new Error('Nama produk tidak ditemukan');
+      if (!product.sku) throw new Error('SKU produk tidak ditemukan');
+    } catch (error) {
+      console.error('JN Variant Collector: gagal mengambil data stok GraphQL', error);
+      showToast(error.message || 'Gagal mengambil data stok', true);
       return;
     }
 

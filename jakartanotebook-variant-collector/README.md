@@ -18,7 +18,8 @@ Extension berjalan di halaman berikut:
 ## Fitur
 
 - Tombol "Add to Collector" di halaman produk JakartaNotebook
-- Otomatis membaca: nama produk, SKU, harga, berat (konversi kg ke gram), dimensi kemasan
+- Otomatis membaca: nama produk, SKU, harga, berat (konversi kg ke gram), dimensi kemasan, dan stok
+- Mengambil stok dari GraphQL JakartaNotebook untuk gudang online serta cabang Jabodetabek yang dipakai extension
 - Data tersimpan di chrome.storage.local, bisa ditambah dari banyak produk
 - Popup untuk melihat, mengedit nama variasi, dan mengedit harga jual
 - Kalkulasi harga jual otomatis: <10rb x3, 10-500rb x2, >500rb +500rb, dibulatkan ke kelipatan 5.000 (akhiran 999)
@@ -62,6 +63,7 @@ Pembulatan: `ceil(harga / 5000) * 5000 - 1`
 ## Catatan
 
 - Berat dari JakartaNotebook otomatis dikonversi dari kg ke gram
+- Stok dibaca dari GraphQL dan hanya mempertimbangkan Gudang Online Jakarta Barat, Benhil, Central Park Mall, Kelapa Gading, Tangerang, dan Cikupa; stok tersedia tanpa jumlah pasti mengikuti batas 399 yang digunakan extension
 - Dimensi kemasan hanya sebagai referensi (tidak di-paste ke BigSeller)
 - Harga yang di-paste ke BigSeller adalah Harga Jual (hasil kalkulasi atau manual)
 - Harga asli dari JakartaNotebook tetap tersimpan sebagai referensi
