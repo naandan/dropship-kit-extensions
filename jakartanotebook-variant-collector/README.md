@@ -63,7 +63,7 @@ Pembulatan: `ceil(harga / 5000) * 5000 - 1`
 ## Catatan
 
 - Berat dari JakartaNotebook otomatis dikonversi dari kg ke gram
-- Stok dibaca dari GraphQL dan hanya mempertimbangkan Gudang Online Jakarta Barat, Benhil, Central Park Mall, Kelapa Gading, Tangerang, dan Cikupa; stok tersedia tanpa jumlah pasti mengikuti batas 399 yang digunakan extension
+- Stok dibaca dari teks status GraphQL hanya untuk Gudang Online Jakarta Barat, Benhil, Central Park Mall, Kelapa Gading, Tangerang, dan Cikupa; status "Tersedia" dicatat sebagai 399, sedangkan status yang memuat "sisa" dicatat sebagai 0
 - Dimensi kemasan hanya sebagai referensi (tidak di-paste ke BigSeller)
 - Harga yang di-paste ke BigSeller adalah Harga Jual (hasil kalkulasi atau manual)
 - Harga asli dari JakartaNotebook tetap tersimpan sebagai referensi

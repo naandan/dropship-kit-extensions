@@ -102,8 +102,7 @@
   }
 
   function parseAvailabilityCount(availability) {
-    var match = String(availability.text || '').match(/sisa\s+(\d+)/i);
-    if (match) return parseInt(match[1], 10);
+    if (/\bsisa\b/i.test(String(availability.text || ''))) return 0;
     if (availability.type === 'TERSEDIA' || /^Tersedia\b/i.test(String(availability.text || ''))) {
       return MAX_COLLECTED_STOCK;
     }
@@ -111,32 +110,15 @@
   }
 
   function getStock(sku) {
-    var availabilityByBranch = {};
     var availabilities = Array.isArray(sku.stockAvailabilities) ? sku.stockAvailabilities : [];
 
     for (var i = 0; i < availabilities.length; i++) {
       var availability = availabilities[i];
       if (ALLOWED_BRANCHES.indexOf(availability.name) === -1 || !availability.isAvailable) continue;
-      availabilityByBranch[availability.shoppingLocationId] = availability;
       if (parseAvailabilityCount(availability) >= MAX_COLLECTED_STOCK) return MAX_COLLECTED_STOCK;
     }
 
-    var total = 0;
-    var stocks = Array.isArray(sku.stocks) ? sku.stocks : [];
-    for (var s = 0; s < stocks.length; s++) {
-      var branchStock = stocks[s];
-      var matchingAvailability = availabilityByBranch[branchStock.branchId];
-      if (!matchingAvailability) continue;
-
-      var hasRemaining = branchStock.stockRemaining !== null && branchStock.stockRemaining !== undefined;
-      var remaining = Number(branchStock.stockRemaining);
-      total += hasRemaining && Number.isFinite(remaining) && remaining >= 0
-        ? remaining
-        : parseAvailabilityCount(matchingAvailability);
-      if (total >= MAX_COLLECTED_STOCK) return MAX_COLLECTED_STOCK;
-    }
-
-    return total;
+    return 0;
   }
 
   async function fetchProductData(productId) {
