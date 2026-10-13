@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "BigSeller Title Editor",
+  "version": "1.0.0",
+  "description": "Salin judul produk sebagai JSON dan terapkan judul baru di halaman listing BigSeller.",
+  "permissions": ["activeTab", "clipboardWrite"],
+  "host_permissions": ["https://www.bigseller.com/web/listing/*"],
+  "action": {
+    "default_title": "BigSeller Title Editor",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.bigseller.com/web/listing/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
