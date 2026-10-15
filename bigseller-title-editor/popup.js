@@ -16,8 +16,19 @@ async function send(action, titles) {
   try {
     return await chrome.tabs.sendMessage(tab.id, { action, titles });
   } catch {
-    setStatus("Tidak bisa terhubung ke halaman. Muat ulang halaman BigSeller lalu coba lagi.", "error");
-    return null;
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["content.js"]
+      });
+      return await chrome.tabs.sendMessage(tab.id, { action, titles });
+    } catch (error) {
+      setStatus(
+        `Tidak bisa terhubung ke halaman BigSeller. Muat ulang halaman lalu coba lagi. ${error.message || ""}`.trim(),
+        "error"
+      );
+      return null;
+    }
   }
 }
 
@@ -39,9 +50,20 @@ document.getElementById("copy").addEventListener("click", async () => {
 });
 
 document.getElementById("apply").addEventListener("click", async () => {
-  const titles = titleBox.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const input = titleBox.value.trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(input);
+  } catch {
+    parsed = null;
+  }
+  const titles = (Array.isArray(parsed) && parsed.every(title => typeof title === "string")
+    ? parsed
+    : input.split(/\r?\n/))
+    .map(title => title.trim())
+    .filter(Boolean);
   if (!titles.length) {
-    setStatus("Masukkan judul baru, satu judul per baris.", "error");
+    setStatus("Masukkan judul per baris atau tempel array JSON.", "error");
     return;
   }
   if (!confirm(`Terapkan ${titles.length} judul sesuai urutan produk yang tampil? Periksa urutan sebelum melanjutkan.`)) return;

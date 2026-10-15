@@ -13,7 +13,7 @@
       ? bodyWrappers.flatMap(wrapper => [...wrapper.querySelectorAll(rowSelector)])
       : [...document.querySelectorAll(rowSelector)]
         .filter(row => !row.closest(fixedColumnSelector)))
-      .filter(row => row.querySelector(".product_name"));
+      .filter(row => row.querySelector(".product_name, .fixed-column .line_ellipsis"));
     const seen = new Set();
 
     return rows.filter(row => {
@@ -35,26 +35,17 @@
   function getTitle(row) {
     const textarea = row.querySelector(".product_name textarea");
     if (textarea) return textarea.value.trim();
-    const titleEl = row.querySelector(".product_name .line_ellipsis");
+    const titleEl = row.querySelector(
+      ".product_name .line_ellipsis, .fixed-column .line_ellipsis"
+    );
     if (titleEl) return titleEl.textContent.trim();
-    // Beberapa tampilan BigSeller menampilkan judul dalam elemen lain.
-    const text = row.querySelector(".product_name")?.innerText || "";
-    return text.split("\n").map(s => s.trim()).filter(Boolean)
-      .find(s => !/FURNIBOX NEW SHOPEE/i.test(s)) || "";
-  }
-
-  function uniqueTitles(titles) {
-    const seen = new Set();
-    return titles.filter(title => {
-      const normalized = title.replace(/\s+/g, " ").trim().toLocaleLowerCase();
-      if (!normalized || seen.has(normalized)) return false;
-      seen.add(normalized);
-      return true;
-    });
+    return "";
   }
 
   function findTextarea(row) {
-    return row.querySelector(".product_name textarea.ant-input, .product_name textarea");
+    return row.querySelector(
+      ".product_name textarea.ant-input, .product_name textarea, .fixed-column textarea"
+    );
   }
 
   async function editRow(row, newTitle) {
@@ -62,6 +53,7 @@
 
     if (!textarea) {
       const clickTarget = row.querySelector(".product_name .line_ellipsis") ||
+                          row.querySelector(".fixed-column .line_ellipsis") ||
                           row.querySelector(".product_name");
       if (!clickTarget) return false;
       clickTarget.click();
@@ -90,7 +82,7 @@
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "GET_TITLES") {
-      const titles = uniqueTitles(productRows().map(getTitle).filter(Boolean));
+      const titles = productRows().map(getTitle);
       sendResponse({ titles });
       return;
     }
