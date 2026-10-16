@@ -200,6 +200,15 @@ body {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 
+.card-header input.variant-name.duplicate {
+  border-color: var(--danger);
+  background: #fef2f2;
+}
+
+.card-header input.variant-name.duplicate:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
 .char-count {
   font-size: 10px;
   color: var(--muted);
@@ -211,6 +220,14 @@ body {
 .char-count.over {
   color: var(--danger);
   font-weight: 700;
+}
+
+.duplicate-warning {
+  color: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-delete {

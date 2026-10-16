@@ -10,6 +10,27 @@ function normalize(text) {
     .trim();
 }
 
+function hasDuplicateVariant(name, data, currentKey) {
+  var normalizedName = normalize(name);
+  if (!normalizedName) return false;
+
+  return Object.keys(data).some(function (key) {
+    if (key === currentKey) return false;
+    var item = data[key];
+    return normalize(item.variant || item.originalTitle) === normalizedName;
+  });
+}
+
+function refreshDuplicateStates(data) {
+  document.querySelectorAll('.product-card').forEach(function (card) {
+    var input = card.querySelector('.variant-name');
+    var warning = card.querySelector('.duplicate-warning');
+    var isDuplicate = hasDuplicateVariant(input.value || data[card.dataset.key].originalTitle, data, card.dataset.key);
+    input.classList.toggle('duplicate', isDuplicate);
+    warning.classList.toggle('hidden', !isDuplicate);
+  });
+}
+
 function calcSellingPrice(rawPrice) {
   if (!rawPrice || rawPrice <= 0) return 0;
   var base;
@@ -99,6 +120,8 @@ async function renderList() {
 
     var nameLen = (item.variant || '').length;
     var nameClass = 'variant-name' + (nameLen > 20 ? ' over' : '');
+    var duplicateName = hasDuplicateVariant(item.variant || item.originalTitle, data, key);
+    if (duplicateName) nameClass += ' duplicate';
     var countClass = 'char-count' + (nameLen > 20 ? ' over' : '');
 
     card.innerHTML = [
@@ -107,6 +130,7 @@ async function renderList() {
       '  <div class="name-wrap">',
       '    <input type="text" class="' + nameClass + '" value="' + escapeHtml(item.variant) + '" placeholder="Nama variasi" />',
       '    <span class="' + countClass + '">' + nameLen + '/20</span>',
+      '    <span class="duplicate-warning' + (duplicateName ? '' : ' hidden') + '">Duplikat</span>',
       '  </div>',
       '  <button class="btn-delete" title="Hapus">&times;</button>',
       '</div>',
@@ -136,10 +160,14 @@ async function renderList() {
         this.classList.remove('over');
         countEl.classList.remove('over');
       }
+      data[key].variant = this.value;
+      refreshDuplicateStates(data);
     });
 
     nameInput.addEventListener('change', function () {
       data[key].variant = this.value || data[key].originalTitle;
+      this.value = data[key].variant;
+      refreshDuplicateStates(data);
       saveData(data);
       setStatus('Nama variasi diupdate');
     });

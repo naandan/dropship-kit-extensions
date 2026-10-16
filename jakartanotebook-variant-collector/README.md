@@ -21,7 +21,7 @@ Extension berjalan di halaman berikut:
 - Otomatis membaca: nama produk, SKU, harga, berat (konversi kg ke gram), dimensi kemasan, dan stok
 - Mengambil stok dari GraphQL JakartaNotebook untuk gudang online serta cabang Jabodetabek yang dipakai extension
 - Data tersimpan di chrome.storage.local, bisa ditambah dari banyak produk
-- Popup untuk melihat, mengedit nama variasi, dan mengedit harga jual
+- Popup untuk melihat, mengedit nama variasi, dan mengedit harga jual; nama variasi duplikat ditandai merah dengan keterangan "Duplikat"
 - Kalkulasi harga jual otomatis: <10rb x3, 10-500rb x2, >500rb +500rb, dibulatkan ke kelipatan 5.000 (akhiran 999)
 - Panel "JN Collector" di BigSeller (edit & add) untuk Tempel Nama dan Tempel Data
 - Drag panel untuk memindahkan posisi
@@ -40,6 +40,7 @@ Extension berjalan di halaman berikut:
 1. Klik icon extension di toolbar Chrome
 2. Popup akan menampilkan daftar produk yang sudah dikumpulkan
 3. Edit Nama Variasi sesuai kebutuhan (misalnya "Cocktail Smoker - Brown")
+   - Jika nama sama dengan variasi lain yang dikumpulkan, input akan ditandai merah dengan keterangan "Duplikat"
 4. Edit Harga Jual jika perlu (otomatis terisi hasil kalkulasi, bisa diubah manual)
 5. Hapus produk dengan tombol (x) atau "Clear All" untuk hapus semua
 
