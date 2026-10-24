@@ -20,6 +20,26 @@
       <div class="logo">VC</div>
     </header>
 
+    <div class="settings-toolbar">
+      <button id="togglePriceSettings" class="btn btn-outline" aria-expanded="false">Atur Harga</button>
+    </div>
+    <section id="priceSettingsPanel" class="price-settings hidden">
+      <h2>Aturan Harga Jual</h2>
+      <p class="settings-hint">Harga dasar dihitung berdasarkan rentang, lalu dibulatkan ke atas.</p>
+      <div id="ruleGrid" class="rule-grid"></div>
+      <button id="addPriceTier" class="btn btn-outline add-tier-btn">+ Tambah Rentang</button>
+      <label class="rounding-row">
+        Bulatkan ke kelipatan Rp
+        <input id="roundingStep" type="number" min="1" step="1" />
+        <span>lalu kurangi Rp</span>
+        <input id="roundingAdjustment" type="number" min="0" step="1" />
+      </label>
+      <div class="settings-actions">
+        <button id="savePriceSettings" class="btn btn-primary">Simpan Aturan</button>
+        <button id="resetPriceSettings" class="btn btn-outline">Default</button>
+      </div>
+    </section>
+
     <div id="emptyState" class="empty-state">
       <div class="empty-icon">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5">
@@ -50,6 +70,7 @@
     <div id="status" class="status"><span class="status-dot"></span> Siap</div>
   </main>
 
+  <script src="price-rule.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

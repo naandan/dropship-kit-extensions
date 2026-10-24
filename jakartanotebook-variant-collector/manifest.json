@@ -13,7 +13,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.jakartanotebook.com/*"],
-      "js": ["jaknot-content.js"],
+      "js": ["price-rule.js", "jaknot-content.js"],
       "run_at": "document_idle"
     },
     {
@@ -22,7 +22,7 @@
         "https://www.bigseller.com/web/listing/shopee/add.htm*",
         "https://www.bigseller.com/web/listing/shopee/edit/*"
       ],
-      "js": ["bigseller-content.js"],
+      "js": ["price-rule.js", "bigseller-content.js"],
       "run_at": "document_idle"
     }
   ]

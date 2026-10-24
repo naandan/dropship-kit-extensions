@@ -92,6 +92,115 @@ body {
   padding: 48px 20px;
 }
 
+.settings-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 10px;
+}
+
+.settings-toolbar .btn {
+  padding: 7px 10px;
+  font-size: 11px;
+}
+
+.price-settings {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  padding: 12px;
+}
+
+.price-settings h2 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+
+.settings-hint {
+  color: var(--muted);
+  font-size: 10px;
+  margin: 0 0 10px;
+}
+
+.rule-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.rule-row {
+  display: grid;
+  grid-template-columns: 78px minmax(65px, 1fr) 68px minmax(60px, 1fr) 42px;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.rule-row input,
+.rule-row select,
+.rounding-row input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 6px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+}
+
+.rule-unlimited {
+  color: var(--text);
+  font-size: 10px;
+}
+
+.remove-tier-btn {
+  border: 0;
+  padding: 4px 2px;
+  background: transparent;
+  color: var(--danger);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+}
+
+.remove-tier-btn:disabled {
+  color: #bdbdbd;
+  cursor: default;
+}
+
+.add-tier-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+  font-size: 10px;
+}
+
+.rounding-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.rounding-row input {
+  flex: 1;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.settings-actions .btn {
+  flex: 1;
+  padding: 8px;
+  font-size: 11px;
+}
+
 .empty-icon {
   margin-bottom: 14px;
   opacity: 0.5;

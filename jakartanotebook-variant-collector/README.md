@@ -22,7 +22,7 @@ Extension berjalan di halaman berikut:
 - Mengambil stok dari GraphQL JakartaNotebook untuk gudang online serta cabang Jabodetabek yang dipakai extension
 - Data tersimpan di chrome.storage.local, bisa ditambah dari banyak produk
 - Popup untuk melihat, mengedit nama variasi, dan mengedit harga jual; nama variasi duplikat ditandai merah dengan keterangan "Duplikat"
-- Kalkulasi harga jual otomatis: <10rb x3, 10-500rb x2, >500rb +500rb, dibulatkan ke kelipatan 5.000 (akhiran 999)
+- Aturan kalkulasi harga jual dapat diedit dan disimpan dari popup; default: <10rb x3, sampai 500rb x2, di atas 500rb +500rb, dibulatkan ke kelipatan 5.000 lalu dikurangi 1
 - Panel "JN Collector" di BigSeller (edit & add) untuk Tempel Nama dan Tempel Data
 - Drag panel untuk memindahkan posisi
 
@@ -52,6 +52,8 @@ Extension berjalan di halaman berikut:
 4. Klik "Tempel Data" untuk mengisi SKU, harga jual, dan berat (cocokkan berdasarkan Nama Variasi)
 
 ## Kalkulasi Harga
+
+Klik **Atur Harga** di popup untuk menambah atau menghapus rentang, mengubah batasnya, memilih rumus Kali/Tambah (pengali mendukung desimal, misalnya 2.3), dan mengatur pembulatan. Aturan tersimpan di `chrome.storage.local` dan dipakai saat menghitung harga di popup, export CSV, serta Tempel Data BigSeller.
 
 | Harga JN | Rumus | Contoh |
 |---|---|---|

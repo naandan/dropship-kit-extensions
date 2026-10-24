@@ -31,19 +31,6 @@ function refreshDuplicateStates(data) {
   });
 }
 
-function calcSellingPrice(rawPrice) {
-  if (!rawPrice || rawPrice <= 0) return 0;
-  var base;
-  if (rawPrice < 10000) {
-    base = rawPrice * 3;
-  } else if (rawPrice <= 500000) {
-    base = rawPrice * 2;
-  } else {
-    base = rawPrice + 500000;
-  }
-  return Math.ceil(base / 5000) * 5000 - 1;
-}
-
 function formatPrice(num) {
   if (!num && num !== 0) return '';
   return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -72,6 +59,102 @@ async function saveData(data) {
   await chrome.storage.local.set({ [STORAGE_KEY]: data });
 }
 
+function displayPriceRule(rule) {
+  var grid = $('ruleGrid');
+  grid.innerHTML = '';
+  rule.tiers.forEach(function (tier, index) {
+    var isLast = index === rule.tiers.length - 1;
+    var row = document.createElement('div');
+    row.className = 'rule-row';
+
+    var label = document.createElement('span');
+    label.textContent = isLast ? 'Di atas batas' : 'Sampai Rp';
+    row.appendChild(label);
+
+    if (isLast) {
+      var unlimited = document.createElement('span');
+      unlimited.className = 'rule-unlimited';
+      unlimited.textContent = 'Tanpa batas';
+      row.appendChild(unlimited);
+    } else {
+      var maxInput = document.createElement('input');
+      maxInput.type = 'number';
+      maxInput.min = '1';
+      maxInput.step = '1';
+      maxInput.className = 'tier-max';
+      maxInput.value = tier.maxPrice;
+      maxInput.setAttribute('aria-label', 'Batas harga rentang ' + (index + 1));
+      row.appendChild(maxInput);
+    }
+
+    var mode = document.createElement('select');
+    mode.className = 'tier-mode';
+    mode.setAttribute('aria-label', 'Rumus rentang harga ' + (index + 1));
+    mode.innerHTML = '<option value="multiply">Kali</option><option value="add">Tambah</option>';
+    mode.value = tier.mode;
+    row.appendChild(mode);
+
+    var value = document.createElement('input');
+    value.type = 'number';
+    value.min = '0';
+    value.step = 'any';
+    value.className = 'tier-value';
+    value.value = tier.value;
+    value.setAttribute('aria-label', 'Nilai rumus rentang harga ' + (index + 1));
+    row.appendChild(value);
+
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-tier-btn';
+    remove.textContent = 'Hapus';
+    remove.setAttribute('aria-label', 'Hapus rentang harga ' + (index + 1));
+    remove.disabled = rule.tiers.length === 1;
+    remove.addEventListener('click', function () {
+      var updatedRule = readPriceRuleForm();
+      updatedRule.tiers.splice(index, 1);
+      displayPriceRule(updatedRule);
+    });
+    row.appendChild(remove);
+    grid.appendChild(row);
+  });
+  $('roundingStep').value = rule.roundingStep;
+  $('roundingAdjustment').value = rule.roundingAdjustment;
+}
+
+function readPriceRuleForm() {
+  var rows = $('ruleGrid').querySelectorAll('.rule-row');
+  var tiers = Array.prototype.map.call(rows, function (row, index) {
+    var maxInput = row.querySelector('.tier-max');
+    return {
+      maxPrice: maxInput ? Number(maxInput.value) : null,
+      mode: row.querySelector('.tier-mode').value,
+      value: Number(row.querySelector('.tier-value').value)
+    };
+  });
+  return {
+    tiers: tiers,
+    roundingStep: Number($('roundingStep').value),
+    roundingAdjustment: Number($('roundingAdjustment').value)
+  };
+}
+
+function addPriceTier() {
+  var rule = readPriceRuleForm();
+  var lastTier = rule.tiers[rule.tiers.length - 1];
+  var previousTier = rule.tiers.length > 1 ? rule.tiers[rule.tiers.length - 2] : null;
+  var nextMax = previousTier ? previousTier.maxPrice + 500000 : 500000;
+  if (!Number.isSafeInteger(nextMax) || nextMax <= (previousTier ? previousTier.maxPrice : 0)) {
+    setStatus('Tidak bisa menambah rentang: batas harga terlalu besar');
+    return;
+  }
+  rule.tiers.splice(rule.tiers.length - 1, 0, {
+    maxPrice: nextMax,
+    mode: lastTier.mode,
+    value: lastTier.value
+  });
+  displayPriceRule(rule);
+}
+
 function getOrderedKeys(data) {
   return Object.keys(data)
     .map(function (key, index) {
@@ -83,7 +166,10 @@ function getOrderedKeys(data) {
 }
 
 async function renderList() {
-  var data = await loadData();
+  var values = await chrome.storage.local.get([STORAGE_KEY, JknPriceRule.storageKey]);
+  var data = values[STORAGE_KEY] || {};
+  var priceRule = JknPriceRule.normalize(values[JknPriceRule.storageKey]);
+  displayPriceRule(priceRule);
   var keys = getOrderedKeys(data);
 
   $('productCount').textContent = keys.length;
@@ -103,9 +189,9 @@ async function renderList() {
   keys.forEach(function (key, index) {
     var item = data[key];
 
-    if (!item.sellingPrice || item.sellingPrice <= 0) {
-      item.sellingPrice = calcSellingPrice(item.rawPrice);
-    }
+    var sellingPrice = item.sellingPrice > 0
+      ? item.sellingPrice
+      : JknPriceRule.calculate(item.rawPrice, priceRule);
 
     var card = document.createElement('div');
     card.className = 'product-card';
@@ -116,7 +202,7 @@ async function renderList() {
     var weightDisplay = item.weight ? item.weight + ' g' : '-';
     var stockDisplay = item.stock !== undefined ? item.stock : '-';
     var rawDisplay = item.rawPrice ? 'Rp' + formatPrice(item.rawPrice) : '-';
-    var sellDisplay = item.sellingPrice ? formatPrice(item.sellingPrice) : '';
+    var sellDisplay = sellingPrice ? formatPrice(sellingPrice) : '';
 
     var nameLen = (item.variant || '').length;
     var nameClass = 'variant-name' + (nameLen > 20 ? ' over' : '');
@@ -217,8 +303,38 @@ $('clearAllBtn').addEventListener('click', async function () {
   renderList();
 });
 
+$('togglePriceSettings').addEventListener('click', function () {
+  var panel = $('priceSettingsPanel');
+  var expanded = panel.classList.toggle('hidden') === false;
+  this.setAttribute('aria-expanded', String(expanded));
+});
+
+$('addPriceTier').addEventListener('click', addPriceTier);
+
+$('savePriceSettings').addEventListener('click', async function () {
+  var rule = readPriceRuleForm();
+  var error = JknPriceRule.validate(rule);
+  if (error) {
+    setStatus(error);
+    return;
+  }
+  await chrome.storage.local.set({ [JknPriceRule.storageKey]: rule });
+  setStatus('Aturan harga disimpan');
+  renderList();
+});
+
+$('resetPriceSettings').addEventListener('click', async function () {
+  var rule = JknPriceRule.defaults();
+  displayPriceRule(rule);
+  await chrome.storage.local.set({ [JknPriceRule.storageKey]: rule });
+  setStatus('Aturan harga dikembalikan ke default');
+  renderList();
+});
+
 $('exportCsvBtn').addEventListener('click', async function () {
-  var data = await loadData();
+  var values = await chrome.storage.local.get([STORAGE_KEY, JknPriceRule.storageKey]);
+  var data = values[STORAGE_KEY] || {};
+  var priceRule = JknPriceRule.normalize(values[JknPriceRule.storageKey]);
   var keys = getOrderedKeys(data);
   if (keys.length === 0) {
     setStatus('Tidak ada data untuk di-export');
@@ -231,7 +347,7 @@ $('exportCsvBtn').addEventListener('click', async function () {
   keys.forEach(function (key, index) {
     var item = data[key];
     if (!item.sellingPrice || item.sellingPrice <= 0) {
-      item.sellingPrice = calcSellingPrice(item.rawPrice);
+      item.sellingPrice = JknPriceRule.calculate(item.rawPrice, priceRule);
     }
     var row = [
       index + 1,

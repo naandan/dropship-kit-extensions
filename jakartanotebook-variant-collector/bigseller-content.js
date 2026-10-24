@@ -28,19 +28,6 @@
       .map(function (entry) { return entry.key; });
   }
 
-  function calcSellingPrice(rawPrice) {
-    if (!rawPrice || rawPrice <= 0) return 0;
-    var base;
-    if (rawPrice < 10000) {
-      base = rawPrice * 3;
-    } else if (rawPrice <= 500000) {
-      base = rawPrice * 2;
-    } else {
-      base = rawPrice + 500000;
-    }
-    return Math.ceil(base / 5000) * 5000 - 1;
-  }
-
   function setValue(input, value) {
     if (!input) return;
     try {
@@ -188,7 +175,7 @@
 
   async function pasteData() {
     try {
-      var result = await chrome.storage.local.get(STORAGE_KEY);
+      var result = await chrome.storage.local.get([STORAGE_KEY, JknPriceRule.storageKey]);
       var data = result[STORAGE_KEY];
 
       if (!data || Object.keys(data).length === 0) {
@@ -199,7 +186,7 @@
       var matchItems = Object.keys(data).map(function (key) {
         var item = data[key];
         if (!item.sellingPrice || item.sellingPrice <= 0) {
-          item.sellingPrice = calcSellingPrice(item.rawPrice);
+          item.sellingPrice = JknPriceRule.calculate(item.rawPrice, result[JknPriceRule.storageKey]);
         }
         var name = item.variant || item.originalTitle || '';
         return {
