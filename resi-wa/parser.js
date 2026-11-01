@@ -1,6 +1,7 @@
 (function () {
   function cleanText(text) {
     return String(text || "")
+      .replace(/\b(?:[A-Za-z] ){2,}[A-Za-z]\b/g, word => word.replace(/ /g, ""))
       .replace(/\r/g, "\n")
       .replace(/[ \t]{2,}/g, " ")
       .replace(/\n{3,}/g, "\n\n")
@@ -11,6 +12,7 @@
     const u = (resi || "").toUpperCase();
     if (/^SPX/i.test(u)) return "SPX";
     if (/^JD/i.test(u)) return "J&D";
+    if (/^JY\d{8,}/i.test(u)) return "J&T";
     if (/^JP/i.test(u)) return "JNE";
     if (/^CM/i.test(u)) return "JNE";
     if (/^00\d+/i.test(u)) return "SICEPAT";
@@ -23,8 +25,9 @@
 
   function getStoreName(text) {
     const cfg = window.RESI_WA_CONFIG || {};
-    const m = text.match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
+    const m = cleanText(text).match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
     let name = m ? m[1].trim() : cfg.defaultStoreName || "Nama Toko";
+    name = name.replace(/([a-z])([A-Z])/g, "$1 $2");
     return name.replace(/\bSPXID[A-Z0-9]{8,30}\b/gi, "").trim();
   }
 
@@ -41,6 +44,7 @@
 
     const m =
       t.match(/No\.?\s*Resi[:\s]+([A-Z0-9]{8,30})/i) ||
+      t.match(/\bJY\d{8,20}\b/i) ||
       t.match(/\bSPXID[0-9A-Z]{8,30}\b/i) ||
       t.match(/\b00\d{8,20}\b/);
 
@@ -55,7 +59,7 @@
 
   const start = lines.findIndex(l => /Penerima/i.test(l));
   const end = lines.findIndex(l =>
-    /CASHLESS|Berat|COD|Batas|No\.?\s*Pesanan/i.test(l)
+    /CASHLESS|Berat|Weight|COD|Batas|No\.?\s*Pesanan|Jumlah|Barang|Order\s*Id|Estimated\s*Date|In\s*transit/i.test(l)
   );
 
   let zone = start >= 0 && end > start
@@ -66,8 +70,10 @@
     .map(l => l.trim())
     .filter(Boolean)
     .filter(l => !/^HOME$/i.test(l))
+    .filter(l => !/^[A-Z]{2}\d{8,20}$/i.test(l))
     .filter(l => !/^62\d{8,15}$/.test(l))
     .filter(l => !/^0\d{8,15}$/.test(l))
+    .filter(l => !/\(\s*\+?62\s*\)|\b0\d{8,15}\b|\b62\d{8,15}\b/i.test(l))
     .map(l => l.replace(/\s*62\d{8,15}\s*/g, "").trim())
 
     // buang tracking number yang nempel di baris area box
@@ -76,7 +82,7 @@
     // buang alamat pengirim kanan, tapi jangan hapus kalau memang alamat penerima mengandung KOTA JAKARTA
     .map(l => {
       const hasReceiverMarker =
-        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DEPAN|KAMAR|KOST|RUMAH|\(|\)|,/i.test(l);
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DEPAN|KAMAR|KOST|RUMAH|MASUK|PERUMAHAN|\(|\)|,/i.test(l);
 
       if (!hasReceiverMarker) {
         return l.replace(/\bKOTA JAKARTA BARAT\b/gi, "").trim();
@@ -89,7 +95,7 @@
       let s = l.replace(/\s*62\d{8,15}\s*/g, "").trim();
 
       const hasReceiverMarker =
-        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|KOST|RUMAH|UD\.|LAPAK|\(|\)|,/i.test(s);
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|KOST|RUMAH|UD\.|LAPAK|MASUK|PERUMAHAN|\(|\)|,/i.test(s);
 
       const jakartaBaratAtEnd = /\bKOTA JAKARTA BARAT\s*$/i.test(s);
 
@@ -108,7 +114,7 @@
       const wordCount = upper.split(/\s+/).length;
 
       const hasAddressMarker =
-        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DESA|DS\.|KAMPUNG|KP\.|DUSUN|KOST|RUMAH|LAPAK|DEPAN|KAMAR|\(|\)|,/i.test(l);
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DESA|DS\.|KAMPUNG|KP\.|DUSUN|KOST|RUMAH|LAPAK|DEPAN|KAMAR|MASUK|PERUMAHAN|\(|\)|,/i.test(l);
 
       // contoh:
       // KOTA SURABAYA
@@ -131,6 +137,7 @@
   for (const l of rawZone) {
     const cleaned = l
       .replace(/\bSPXID[A-Z0-9]{8,30}\b/gi, "")
+      .replace(/\bJY\d{8,20}\b/gi, "")
       .replace(/\s*62\d{8,15}\s*/g, "")
       .replace(/\s*KOTA JAKARTA BARAT\s*$/i, "")
       .trim();
@@ -152,6 +159,36 @@
       .split("\n")
       .map(s => s.trim())
       .filter(Boolean);
+
+    if (lines.some(line => /Product Name.*Seller SKU.*Qty/i.test(line))) {
+      let started = false;
+      let sku = "";
+      let qty = "1";
+
+      for (const line of lines) {
+        if (/Product Name.*Seller SKU.*Qty/i.test(line)) {
+          started = true;
+          continue;
+        }
+
+        if (!started) continue;
+
+        const totalMatch = line.match(/Qty Total:\s*(\d{1,3})/i);
+        if (totalMatch) {
+          qty = totalMatch[1];
+          break;
+        }
+        if (/Order ID|Package ID/i.test(line)) break;
+
+        const codes = line.match(/\b(?=[A-Z0-9]{4,14}\b)(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi);
+        if (!sku && codes) sku = codes[0].toUpperCase();
+
+        const lineQty = line.match(/\s(\d{1,3})\s*$/);
+        if (lineQty) qty = lineQty[1];
+      }
+
+      return sku ? [{ sku, qty }] : [];
+    }
 
     const results = [];
     let started = false;
