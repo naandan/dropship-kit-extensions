@@ -171,6 +171,104 @@
     return parseInt(String(text || '').replace(/[^0-9]/g, ''), 10) || 0;
   }
 
+  function getCurrentColorName() {
+    function looksLikeColorName(value) {
+      var clean = String(value || '').trim();
+      if (!clean || clean.length < 3 || clean.length > 40) return false;
+      if (/^(pilih|select|text|button|variant|warna|color|ukuran|size|opsi)$/i.test(clean)) return false;
+      if (/[0-9]{2,}/.test(clean)) return false;
+      return true;
+    }
+
+    var labels = document.querySelectorAll('span');
+    for (var labelIndex = 0; labelIndex < labels.length; labelIndex++) {
+      if (!/^warna\s*:?\s*$/i.test(labels[labelIndex].textContent.trim())) continue;
+      var value = labels[labelIndex].nextElementSibling;
+      var currentColor = value ? value.textContent.trim() : '';
+      if (looksLikeColorName(currentColor)) return currentColor;
+    }
+
+    var path = window.location.pathname.toLowerCase();
+    var pathMatch = path.match(/(?:^|[-_/])([a-z0-9]+(?:\s+[a-z0-9]+)*)$/);
+    if (pathMatch && !/^(p|product|category|search|checkout|cart)$/i.test(pathMatch[1])) {
+      var slugColor = pathMatch[1].replace(/[_-]+/g, ' ').trim();
+      if (looksLikeColorName(slugColor) && !/^p$/.test(slugColor)) return slugColor;
+    }
+
+    var all = document.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var text = (el.textContent || '').trim();
+      if (!/\b(?:warna|color)\b/i.test(text)) continue;
+      var labelValue = text.replace(/^.*?\b(?:warna|color)\b\s*[:\-]?\s*/i, '').trim();
+      if (looksLikeColorName(labelValue)) return labelValue;
+      var container = el.closest('div, li, section, span, label, p');
+      var focusCandidates = container ? container.querySelectorAll('button, div, li, span, label, a, input, [role="button"]') : [];
+      for (var j = 0; j < focusCandidates.length; j++) {
+        var candidate = focusCandidates[j];
+        var selected = candidate.getAttribute('aria-selected') === 'true' ||
+          candidate.getAttribute('aria-checked') === 'true' ||
+          candidate.getAttribute('data-selected') === 'true' ||
+          candidate.classList.contains('selected') ||
+          candidate.classList.contains('active') ||
+          candidate.classList.contains('current') ||
+          candidate.classList.contains('is-selected') ||
+          candidate.classList.contains('is-active');
+        if (!selected) continue;
+        var candidateText = (candidate.textContent || candidate.getAttribute('aria-label') || candidate.getAttribute('title') || '').trim();
+        if (looksLikeColorName(candidateText)) return candidateText;
+      }
+    }
+
+    var matchers = document.querySelectorAll(
+      '[data-color-name], [data-color], [data-variant-name], [data-name], .selected-color, .color-name,' +
+      '.swatch, .variant-item, .option-item, [class*="color"], [class*="warna"],' +
+      'button[aria-label], button[title], [aria-pressed="true"], [aria-current="true"]'
+    );
+
+    for (var k = 0; k < matchers.length; k++) {
+      var matcher = matchers[k];
+      var colorName = matcher.getAttribute('data-color-name') ||
+        matcher.getAttribute('data-color') ||
+        matcher.getAttribute('data-name') ||
+        matcher.getAttribute('data-variant-name') ||
+        matcher.getAttribute('aria-label') ||
+        matcher.getAttribute('title') ||
+        matcher.textContent;
+      if (!looksLikeColorName(colorName)) continue;
+      if (matcher.getAttribute('aria-pressed') === 'true' ||
+          matcher.getAttribute('aria-selected') === 'true' ||
+          matcher.getAttribute('aria-checked') === 'true' ||
+          matcher.classList.contains('selected') ||
+          matcher.classList.contains('active') ||
+          matcher.classList.contains('is-selected') ||
+          matcher.classList.contains('is-active')) {
+        return String(colorName).trim();
+      }
+    }
+
+    return '';
+  }
+
+  function appendColorToTitle(title, colorName) {
+    var cleanTitle = String(title || '').trim();
+    var cleanColor = String(colorName || '').trim();
+    if (!cleanTitle) return cleanColor;
+    if (!cleanColor) return cleanTitle;
+
+    var normalizedColor = cleanColor.toLowerCase();
+    var trailingPatterns = [
+      new RegExp('\\s*[-–—:]\\s*' + normalizedColor.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*$', 'i'),
+      new RegExp('\\s*\\|\\s*' + normalizedColor.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*$', 'i')
+    ];
+
+    if (trailingPatterns.some(function (pattern) { return pattern.test(cleanTitle); })) {
+      return cleanTitle;
+    }
+
+    return cleanTitle + ' - ' + cleanColor;
+  }
+
   function getTextByLabel(label) {
     var all = document.querySelectorAll('span, div');
     for (var i = 0; i < all.length; i++) {
@@ -185,6 +283,7 @@
   function scrapeProduct() {
     var h1 = document.querySelector('h1');
     var title = h1 ? h1.textContent.trim() : '';
+    var colorName = getCurrentColorName();
 
     var sku = getTextByLabel('SKU');
 
@@ -205,6 +304,7 @@
     var dimensions = getTextByLabel('Dimensi Kemasan');
     return {
       originalTitle: title,
+      colorName: colorName,
       sku: sku,
       rawPrice: rawPrice,
       weight: weightGrams,
@@ -234,7 +334,11 @@
       if (!productId) throw new Error('ID produk tidak ditemukan di halaman');
       var graphqlProduct = await fetchProductData(productId);
       var graphqlSku = findProductSku(graphqlProduct, product.sku);
-      product.originalTitle = product.originalTitle || graphqlProduct.name || '';
+      var currentColorName = product.colorName || (graphqlSku && graphqlSku.color && graphqlSku.color.name) || '';
+      product.originalTitle = appendColorToTitle(
+        product.originalTitle || graphqlProduct.name || '',
+        currentColorName
+      );
       product.sku = product.sku || graphqlSku.id;
       product.stock = getStock(graphqlSku);
       if (!product.weight && graphqlProduct.weight) {
