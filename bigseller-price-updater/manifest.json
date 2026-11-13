@@ -3,14 +3,14 @@
   "name": "Dropship Kit - BigSeller Price Updater",
   "short_name": "Price Updater",
   "version": "1.0.0",
-  "description": "Update harga variasi BigSeller berdasarkan harga dari Jakmall.",
+  "description": "Update harga variasi BigSeller berdasarkan harga dari JakartaNotebook.",
   "permissions": ["storage"],
-  "host_permissions": ["https://www.jakmall.com/search*"],
+  "host_permissions": ["https://graphql.jakartanotebook.com/*"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Update Harga dari Jakmall",
+    "default_title": "Update Harga dari JakartaNotebook",
     "default_popup": "popup.html"
   },
   "content_scripts": [

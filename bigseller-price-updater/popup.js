@@ -456,7 +456,7 @@ async function initSettings() {
   $("saveSettingsBtn").addEventListener("click", async function () {
     var config = {
       jmRequestTimeout: parseInt($("settingTimeout").value) || 10000,
-      jmBatchSize: parseInt($("settingBatchSize").value) || 5,
+      jmBatchSize: parseInt($("settingBatchSize").value) || 20,
       jmPriceRules: collectRulesFromUI(),
     };
     await saveConfig(config);

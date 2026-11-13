@@ -76,45 +76,10 @@ function calculateSellPrice(finalPrice, priceRules) {
   return roundPrice(rawSellPrice);
 }
 
-function extractJakmallJson(html) {
-  var startMarker = "var result = ";
-  var startIndex = html.indexOf(startMarker);
-
-  if (startIndex === -1) return null;
-
-  var jsonStart = startIndex + startMarker.length;
-  var braceCount = 0;
-  var endIndex = -1;
-
-  for (var i = jsonStart; i < html.length; i++) {
-    if (html[i] === "{") braceCount++;
-    if (html[i] === "}") {
-      braceCount--;
-      if (braceCount === 0) {
-        endIndex = i + 1;
-        break;
-      }
-    }
-  }
-
-  if (endIndex === -1) return null;
-
-  var jsonStr = html.substring(jsonStart, endIndex);
-
-  if (!jsonStr || jsonStr.trim().length === 0) return null;
-
-  try {
-    return JSON.parse(jsonStr);
-  } catch (e) {
-    return null;
-  }
-}
-
-function parseJakmallHtmlResponse(html, requestedSkus, priceRules) {
-  var data = extractJakmallJson(html);
+function parseJaknotGraphqlResponse(data, requestedSkus, aliases, priceRules) {
   var rules = normalizePriceRules(priceRules);
 
-  if (!data) {
+  if (!data || !data.data) {
     return requestedSkus.map(function (sku) {
       return {
         sku: sku,
@@ -126,22 +91,39 @@ function parseJakmallHtmlResponse(html, requestedSkus, priceRules) {
   }
 
   var priceMap = {};
-  var duplicates = {};
 
-  for (var p = 0; p < data.products.length; p++) {
-    var product = data.products[p];
-    var city = (product.warehouse && product.warehouse.display_city || "")
-      .toLowerCase();
-    if (city.indexOf("jakarta barat") === -1) continue;
+  for (var p = 0; p < requestedSkus.length; p++) {
+    var upperSku = requestedSkus[p].toUpperCase();
+    var productList = data.data[aliases[p]];
+    var edges = productList && Array.isArray(productList.edges)
+      ? productList.edges
+      : [];
 
-    for (var s = 0; s < product.sku.length; s++) {
-      var skuData = product.sku[s];
-      var upperSku = skuData.sku.toUpperCase();
-      if (priceMap[upperSku] !== undefined) {
-        duplicates[upperSku] = true;
-        continue;
+    for (var idIndex = 0; idIndex < edges.length; idIndex++) {
+      var idEdge = edges[idIndex];
+      var idBottom = idEdge.price && Number(idEdge.price.bottom);
+      if (
+        typeof idEdge.id === "string" &&
+        idEdge.id.toUpperCase() === upperSku &&
+        Number.isFinite(idBottom) &&
+        idBottom > 0
+      ) {
+        priceMap[upperSku] = idBottom;
+        break;
       }
-      priceMap[upperSku] = skuData.final_price;
+    }
+
+    if (priceMap[upperSku] !== undefined) continue;
+
+    for (var e = 0; e < edges.length; e++) {
+      var edge = edges[e];
+      var code = edge.group && edge.group.code;
+      var bottom = edge.price && Number(edge.price.bottom);
+      if (typeof code !== "string" || code.toUpperCase() !== upperSku) continue;
+      if (Number.isFinite(bottom) && bottom > 0) {
+        priceMap[upperSku] = bottom;
+        break;
+      }
     }
   }
 
@@ -158,15 +140,6 @@ function parseJakmallHtmlResponse(html, requestedSkus, priceRules) {
       };
     }
 
-    if (duplicates[upperSku]) {
-      return {
-        sku: sku,
-        finalPrice: finalPrice,
-        sellPrice: calculateSellPrice(finalPrice, rules),
-        status: "DUPLICATE_SKIPPED",
-      };
-    }
-
     return {
       sku: sku,
       finalPrice: finalPrice,
@@ -180,22 +153,42 @@ async function fetchPrices(skus, config) {
   if (skus.length === 0) return [];
 
   var timeout = (config && config.jmRequestTimeout) || 10000;
-  var batchSize = (config && config.jmBatchSize) || 5;
+  var batchSize = Math.max(1, Math.floor((config && config.jmBatchSize) || 20));
   var priceRules = normalizePriceRules(
     config ? config.jmPriceRules : null
   );
+  var graphqlUrl = "https://graphql.jakartanotebook.com/graphql/v3";
+  var shoppingLocationId = "kmeGKL";
 
   var results = [];
 
   for (var i = 0; i < skus.length; i += batchSize) {
     var batch = skus.slice(i, i + batchSize);
-    var url =
-      "https://www.jakmall.com/search?q=" +
-      batch
-        .map(function (s) {
-          return encodeURIComponent(s);
-        })
-        .join("+");
+    var aliases = batch.map(function (_, index) {
+      return "sku" + index;
+    });
+    var variables = { locationId: shoppingLocationId };
+    var variableDefinitions = ["$locationId: String!"];
+    var selections = [];
+
+    for (var b = 0; b < batch.length; b++) {
+      var keywordVariable = "keyword" + b;
+      variables[keywordVariable] = batch[b];
+      variableDefinitions.push("$" + keywordVariable + ": String!");
+      selections.push(
+        aliases[b] +
+          ': getProductList(keyword: $' +
+          keywordVariable +
+          ', limit: 60) { edges { id group { code } price(shoppingLocationId: $locationId) { bottom } } }'
+      );
+    }
+
+    var query =
+      "query FetchPrices(" +
+      variableDefinitions.join(", ") +
+      ") { " +
+      selections.join(" ") +
+      " }";
 
     try {
       var controller = new AbortController();
@@ -203,23 +196,39 @@ async function fetchPrices(skus, config) {
         controller.abort();
       }, timeout);
 
-      var response = await fetch(url, { signal: controller.signal });
-      clearTimeout(timer);
-
-      if (!response.ok) {
-        for (var j = 0; j < batch.length; j++) {
-          results.push({
-            sku: batch[j],
-            finalPrice: 0,
-            sellPrice: 0,
-            status: "ERROR",
-          });
-        }
-        continue;
+      var response;
+      try {
+        response = await fetch(graphqlUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            operationName: "FetchPrices",
+            variables: variables,
+            query: query,
+          }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
       }
 
-      var html = await response.text();
-      var batchResults = parseJakmallHtmlResponse(html, batch, priceRules);
+      if (!response.ok) {
+        throw new Error("GraphQL JakartaNotebook HTTP " + response.status);
+      }
+
+      var data = await response.json();
+      if (Array.isArray(data.errors) && data.errors.length > 0) {
+        throw new Error(
+          data.errors[0].message || "Query GraphQL JakartaNotebook gagal"
+        );
+      }
+
+      var batchResults = parseJaknotGraphqlResponse(
+        data,
+        batch,
+        aliases,
+        priceRules
+      );
       for (var j = 0; j < batchResults.length; j++) {
         results.push(batchResults[j]);
       }
