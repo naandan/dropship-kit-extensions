@@ -10,7 +10,7 @@ Tambahkan tombol `Salin Semua SKU` di popup detail produk Jakmall.
 
 Tool ini dipakai di halaman purchase history Jakmall, terutama tab pesanan yang perlu diproses:
 
-`https://www.jakmall.com/mitra/purchase-history?tab_detail%5B0%5D=status_need_process&tab=marketplace_order&tab_detail=status_need_process`
+`https://www.jakmall.com/mitra/purchase-history*`
 
 Berbeda dengan `Shopee Jakmall SKU Extractor`, tool ini menambah tombol langsung di popup/detail pesanan Jakmall.
 
@@ -28,4 +28,4 @@ Berbeda dengan `Shopee Jakmall SKU Extractor`, tool ini menambah tombol langsung
 
 ## Catatan
 
-Tool ini cocok untuk alur kerja cepat di popup Jakmall. Jika butuh format array atau dukungan Shopee, gunakan `Dropship Kit - SKU Extractor`.
+Tool ini cocok untuk alur kerja cepat di popup Jakmall. Jika butuh format array atau dukungan Shopee, gunakan `Dropship Kit - Shopee Jakmall SKU Extractor`.

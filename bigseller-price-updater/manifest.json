@@ -1,17 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Dropship Kit - BigSeller Price Updater",
-  "short_name": "Price Updater",
-  "version": "1.0.0",
+  "short_name": "BS Price",
+  "version": "1.0.1",
   "description": "Update harga variasi BigSeller berdasarkan harga dari JakartaNotebook.",
   "permissions": ["storage"],
   "host_permissions": ["https://graphql.jakartanotebook.com/*"],
+  "action": {
+    "default_title": "Dropship Kit - BigSeller Price Updater",
+    "default_popup": "popup.html"
+  },
   "background": {
     "service_worker": "background.js"
-  },
-  "action": {
-    "default_title": "Update Harga dari JakartaNotebook",
-    "default_popup": "popup.html"
   },
   "content_scripts": [
     {

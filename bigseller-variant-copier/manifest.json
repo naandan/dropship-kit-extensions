@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dropship Kit - BigSeller Variant Copier",
-  "short_name": "Variant Copier",
-  "version": "1.1.1",
+  "short_name": "BS Variant",
+  "version": "1.1.2",
   "description": "Salin dan tempel data variasi (SKU, Harga, Stok, Berat) antar platform Shopee dan TikTok di BigSeller.",
   "permissions": ["storage"],
   "content_scripts": [

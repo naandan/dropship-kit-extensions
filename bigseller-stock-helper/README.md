@@ -10,9 +10,9 @@ Bantu pekerjaan stok di BigSeller dengan tombol salin stok tersedia ke input, ch
 
 Tool ini berjalan di halaman keluar stok dan rule sinkron stok BigSeller:
 
-`https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=out`
+`https://www.bigseller.com/web/inventory/inout/list/add/page.htm*`
 
-`https://www.bigseller.com/web/inventory/sync/rule/addEditPage.htm?ruleId=8860&ruleType=`
+`https://www.bigseller.com/web/inventory/sync/rule/addEditPage.htm*`
 
 ## Cara Pakai
 

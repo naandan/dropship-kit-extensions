@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "BigSeller Title Editor",
-  "version": "1.0.0",
+  "name": "Dropship Kit - BigSeller Title Editor",
+  "short_name": "BS Title",
+  "version": "1.0.1",
   "description": "Salin judul produk sebagai JSON dan terapkan judul baru di halaman listing BigSeller.",
   "permissions": ["activeTab", "clipboardWrite", "scripting"],
   "host_permissions": ["https://www.bigseller.com/web/listing/*"],
   "action": {
-    "default_title": "BigSeller Title Editor",
+    "default_title": "Dropship Kit - BigSeller Title Editor",
     "default_popup": "popup.html"
   },
   "content_scripts": [

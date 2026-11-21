@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Dropship Kit - Shopee Variant Copier",
-  "short_name": "Variant Copier",
-  "version": "1.0.0",
-  "description": "Salin dan tempel data variasi Shopee (SKU, Harga, Stok, Berat, Dimensi) antar halaman edit produk, dicocokkan berdasarkan nama variasi.",
+  "short_name": "SP Variant",
+  "version": "1.0.1",
+  "description": "Salin dan tempel data variasi Shopee antar halaman edit produk, dicocokkan berdasarkan nama variasi.",
   "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": [
-        "https://seller.shopee.co.id/portal/product/*?pageEntry=product_list"
+        "https://seller.shopee.co.id/portal/product/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

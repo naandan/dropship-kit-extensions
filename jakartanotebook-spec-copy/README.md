@@ -8,7 +8,7 @@ Tambahkan tombol `Salin` di bagian spesifikasi produk JakartaNotebook.
 
 ## Halaman Target
 
-Tool ini bekerja di halaman detail produk:
+Tool ini bekerja di halaman detail produk (`/p/*`). Manifest berjalan di seluruh `https://www.jakartanotebook.com/*`, tetapi tombol hanya muncul saat tabel spesifikasi ditemukan:
 
 `https://www.jakartanotebook.com/p/*`
 

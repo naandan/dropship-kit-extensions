@@ -1,4 +1,4 @@
-# Dropship Kit - Shopee Variation Editor v1.1.0
+# Dropship Kit - Shopee Variation Editor
 
 Edit harga, stok, dan SKU variasi Shopee dalam jumlah banyak dengan filter dan preview.
 
@@ -32,7 +32,7 @@ Parser membaca variasi berdasarkan posisi visual tabel, bukan berdasarkan urutan
 6. Pilih folder hasil extract.
 7. Buka halaman edit produk Shopee Seller.
 8. Pastikan tabel variasi tampil.
-9. Klik extension `Variation Editor`.
+9. Klik extension `Dropship Kit - Shopee Variation Editor`.
 10. Klik `Scan Variasi`.
 
 ## Cara Pakai
@@ -45,6 +45,7 @@ Parser membaca variasi berdasarkan posisi visual tabel, bukan berdasarkan urutan
 
 ## File Penting
 
+- `manifest.json`: konfigurasi extension dan target halaman Shopee.
 - `popup.html`: tampilan popup editor.
 - `popup.js`: validasi, preview, dan apply.
 - `content.js`: parser tabel variasi dan pengisian input.

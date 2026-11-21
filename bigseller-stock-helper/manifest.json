@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dropship Kit - BigSeller Stock Helper",
-  "short_name": "Stock Helper",
-  "version": "1.0.0",
+  "short_name": "BS Stock",
+  "version": "1.0.1",
   "description": "Salin stok tersedia ke input BigSeller dan checklist produk yang stoknya tersedia.",
   "content_scripts": [
     {
@@ -10,7 +10,8 @@
         "https://www.bigseller.com/web/inventory/inout/list/add/page.htm*",
         "https://www.bigseller.com/web/inventory/sync/rule/addEditPage.htm*"
       ],
-      "js": ["content.js"]
+      "js": ["content.js"],
+      "run_at": "document_idle"
     }
   ]
 }

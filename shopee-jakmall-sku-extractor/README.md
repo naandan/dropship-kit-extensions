@@ -17,7 +17,7 @@ Tool ini dipakai untuk menyalin SKU dari halaman daftar SKU, bukan dari popup de
 ## Cara Pakai
 
 1. Buka salah satu halaman target di atas.
-2. Klik extension `SKU Extractor`.
+2. Klik ikon extension `Dropship Kit - Shopee Jakmall SKU Extractor`.
 3. Untuk Shopee, ubah tampilan produk ke mode list, bukan grid.
 4. Jika SKU variasi belum tampil semua, klik `Buka Semua SKU`.
 5. Pilih mode `Teks` atau `Array`.
@@ -25,6 +25,7 @@ Tool ini dipakai untuk menyalin SKU dari halaman daftar SKU, bukan dari popup de
 
 ## File Penting
 
+- `manifest.json`: izin `activeTab` dan `scripting` serta target halaman Shopee/Jakmall.
 - `popup.html`: tampilan popup dan pilihan format.
 - `popup.js`: menjalankan content script dan menyalin hasil.
 - `content.js`: deteksi platform dan ekstraksi SKU.

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dropship Kit - AliExpress Image Saver",
-  "short_name": "AE Image Saver",
-  "version": "0.1.0",
+  "short_name": "AE Image",
+  "version": "0.1.1",
   "description": "Preview dan simpan gambar produk AliExpress untuk kebutuhan katalog dropship.",
   "permissions": ["downloads", "offscreen"],
   "host_permissions": [
@@ -15,7 +15,8 @@
     {
       "matches": ["*://*.aliexpress.com/*"],
       "js": ["content.js"],
-      "css": ["style.css"]
+      "css": ["style.css"],
+      "run_at": "document_idle"
     }
   ]
 }

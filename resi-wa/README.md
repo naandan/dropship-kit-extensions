@@ -4,8 +4,8 @@ Ambil data resi dari PDF label Shopee & BigSeller, lalu susun pesan WhatsApp sia
 
 ## Platform
 
-- Shopee Seller: `https://seller.shopee.co.id/awbprint*`
-- BigSeller Label: `https://b1.bigseller.pro/temp/label/*`
+- Shopee Seller: `https://seller.shopee.co.id/awbprint?*`
+- BigSeller Label: `https://b1.bigseller.pro/*`
 
 ## Cara Pakai
 
@@ -17,6 +17,7 @@ Ambil data resi dari PDF label Shopee & BigSeller, lalu susun pesan WhatsApp sia
 
 ## File Penting
 
+- `manifest.json`: target Shopee/BigSeller, izin `activeTab`, dan resource PDF worker.
 - `content.js`: panel halaman, deteksi platform, pembacaan PDF, preview, dan salin.
 - `parser.js`: parsing teks PDF dan format pesan WhatsApp.
 - `config.js`: konfigurasi default store dan path worker PDF.
