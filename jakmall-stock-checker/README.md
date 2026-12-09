@@ -82,6 +82,8 @@ Aturan per tipe cabang JakartaNotebook:
 
 Pencocokan SKU memakai `edges[].id` lebih dulu, lalu `edges[].group.code` sebagai cadangan agar SKU berbasis kode grup tetap terbaca.
 
+SKU dianggap valid bila panjangnya **7–9 karakter** dan mengandung huruf/angka. Token pendek seperti kode status atau sisa 4 karakter tidak dianggap SKU.
+
 ## Pengaturan
 
 Buka ikon extension untuk mengatur:

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Dropship Kit - Jakmall Stock Checker",
   "short_name": "JKM Stock",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Cek stok SKU pesanan di JakartaNotebook dari halaman Kelola Pesanan Jakmall.",
   "permissions": ["storage"],
   "host_permissions": ["https://graphql.jakartanotebook.com/*"],

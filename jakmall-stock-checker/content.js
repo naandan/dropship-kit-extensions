@@ -35,7 +35,9 @@
     '[class*="productsku" i]',
   ];
 
-  const SKU_PART_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{3,}$/;
+  // SKU JakartaNotebook panjangnya 7-9 karakter. Token 4 karakter (mis. kode
+  // status/qty) jangan sampai dianggap SKU.
+  const SKU_PART_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{6,8}$/;
 
   const state = {
     config: S.normalizeConfig(null),
