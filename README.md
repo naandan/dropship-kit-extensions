@@ -22,6 +22,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | `jakartanotebook-variant-collector` | Dropship Kit - JakartaNotebook Variant Collector | JN Variant | JakartaNotebook & BigSeller | Kumpulkan data produk lalu tempel ke BigSeller. |
 | `jakmall-order-copier` | Dropship Kit - Jakmall Order Copier | JKM Order | Jakmall | Pilih dan salin nomor pesanan marketplace. |
 | `jakmall-sku-copy` | Dropship Kit - Jakmall SKU Copy | JKM SKU | Jakmall | Salin semua SKU di popup detail produk. |
+| `jakmall-stock-checker` | Dropship Kit - Jakmall Stock Checker | JKM Stock | Jakmall | Cek stok SKU pesanan di JakartaNotebook. |
 | `resi-wa` | Dropship Kit - Resi WA | Resi WA | Shopee & BigSeller | Ambil data label PDF dan susun pesan WhatsApp. |
 | `shopee-jakmall-sku-extractor` | Dropship Kit - Shopee Jakmall SKU Extractor | SKU Extract | Shopee & Jakmall | Ambil SKU dari halaman aktif sebagai teks atau array. |
 | `shopee-variant-copier` | Dropship Kit - Shopee Variant Copier | SP Variant | Shopee Seller | Copy data variasi antar halaman edit produk. |
@@ -42,6 +43,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | `jakartanotebook-variant-collector` | `https://www.jakartanotebook.com/*` dan halaman listing Shopee BigSeller (`active/edit`, `add.htm`, `edit`). |
 | `jakmall-order-copier` | `https://www.jakmall.com/mitra/purchase-history*` (kecuali halaman `payment`). |
 | `jakmall-sku-copy` | `https://www.jakmall.com/mitra/purchase-history*` dan `https://jakmall.com/mitra/purchase-history*` |
+| `jakmall-stock-checker` | `https://www.jakmall.com/mitra/purchase-history*` dan `https://jakmall.com/mitra/purchase-history*` (kecuali halaman `payment`) |
 | `resi-wa` | `https://seller.shopee.co.id/awbprint?*` dan `https://b1.bigseller.pro/*` |
 | `shopee-jakmall-sku-extractor` | `https://seller.shopee.co.id/portal/product/list/live/all*` dan `https://www.jakmall.com/mitra/store-profiles/manage/sku*` |
 | `shopee-variant-copier` | `https://seller.shopee.co.id/portal/product/*` |

@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Dropship Kit - Jakmall Stock Checker",
+  "short_name": "JKM Stock",
+  "version": "1.2.0",
+  "description": "Cek stok SKU pesanan di JakartaNotebook dari halaman Kelola Pesanan Jakmall.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://graphql.jakartanotebook.com/*"],
+  "action": {
+    "default_title": "Dropship Kit - Jakmall Stock Checker",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.jakmall.com/mitra/purchase-history*",
+        "https://jakmall.com/mitra/purchase-history*"
+      ],
+      "exclude_matches": [
+        "https://www.jakmall.com/mitra/purchase-history/payment*",
+        "https://jakmall.com/mitra/purchase-history/payment*"
+      ],
+      "js": ["stock.js", "content.js"],
+      "css": ["style.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/*.woff2"],
+      "matches": ["https://www.jakmall.com/*", "https://jakmall.com/*"]
+    }
+  ]
+}
