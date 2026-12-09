@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Dropship Kit - Jakmall Order Copier",
   "short_name": "JKM Order",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "Pilih dan salin nomor pesanan Shopee/TikTok di halaman Kelola Pesanan Jakmall.",
   "permissions": ["clipboardWrite"],
   "content_scripts": [

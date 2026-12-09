@@ -182,9 +182,14 @@
 
     const count = document.getElementById("jm-copy-bar-count");
     if (count) {
-      count.textContent = total
+      const label = total
         ? `${checked} dari ${total} dipilih`
         : "Tidak ada pesanan";
+
+      // Jangan menulis ulang teks yang sama: pergantian textContent selalu
+      // menghasilkan mutasi DOM, yang memicu observer ini lagi (loop).
+      if (count.textContent !== label) count.textContent = label;
+
       count.classList.toggle("jm-has-selection", checked > 0);
     }
 
@@ -345,12 +350,15 @@
     }
 
     // Vue dapat me-render ulang area ini, jadi pastikan bar selalu kembali
-    // tepat di atas daftar pesanan.
-    if (
-      !barEl.isConnected ||
-      barEl.parentElement !== anchor.parentElement ||
-      barEl.nextElementSibling !== anchor
-    ) {
+    // di atas daftar pesanan. Cukup di parent yang sama dan sebelum daftar:
+    // syarat "tepat bersebelahan" membuat bar ini dan bar ekstensi lain
+    // (mis. Jakmall Stock Checker) saling mendorong terus-menerus.
+    const beforeAnchor =
+      barEl.parentElement === anchor.parentElement &&
+      (barEl.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0;
+
+    if (!beforeAnchor) {
       anchor.parentElement.insertBefore(barEl, anchor);
     }
 
@@ -468,11 +476,38 @@
     scanTimer = setTimeout(scan, 200);
   }
 
+  /**
+   * Abaikan mutasi yang berasal dari toolbar kita sendiri supaya observer
+   * tidak memicu dirinya sendiri.
+   */
+  function isOwnMutation(records) {
+    for (const record of records) {
+      const target = record.target;
+      const el =
+        target && target.nodeType === 1
+          ? target
+          : target
+            ? target.parentElement
+            : null;
+
+      if (!el) return false;
+      if (el.id === TOOLBAR_ID) continue;
+      if (el.closest && el.closest(`#${TOOLBAR_ID}`)) continue;
+
+      return false;
+    }
+
+    return true;
+  }
+
   function start() {
     scan();
 
     if (!observer) {
-      observer = new MutationObserver(scheduleScan);
+      observer = new MutationObserver((records) => {
+        if (isOwnMutation(records)) return;
+        scheduleScan();
+      });
       observer.observe(document.body, { childList: true, subtree: true });
     }
   }
