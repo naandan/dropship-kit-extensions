@@ -1,11 +1,12 @@
 # Dropship Kit - Resi WA
 
-Ambil data resi dari PDF label Shopee & BigSeller, lalu susun pesan WhatsApp siap salin.
+Ambil data resi dari PDF label Shopee & BigSeller, susun pesan WhatsApp siap salin, lalu cek stok SKU pesanan di cabang JakartaNotebook.
 
 ## Platform
 
 - Shopee Seller: `https://seller.shopee.co.id/awbprint?*`
 - BigSeller Label: `https://b1.bigseller.pro/*`
+- JakartaNotebook GraphQL: `https://graphql.jakartanotebook.com/*`
 
 ## Cara Pakai
 
@@ -13,14 +14,36 @@ Ambil data resi dari PDF label Shopee & BigSeller, lalu susun pesan WhatsApp sia
 2. Tunggu label PDF muncul.
 3. Klik `Ambil Data PDF` di panel kanan.
 4. Cek pesan yang muncul di preview.
-5. Klik `Salin Pesan`.
+5. Klik `Salin Pesan` bila hanya butuh pesan WhatsApp.
+
+## Cek Stok JakartaNotebook
+
+1. Setelah `Ambil Data PDF`, klik `Cek Stok`.
+2. SKU dan qty dibaca dari bagian `SKU Produk :` di kotak preview. Kalau perlu, edit SKU/qty di preview dulu — yang dicek adalah isi preview saat tombol diklik.
+3. Panel `Stok JakartaNotebook` langsung menampilkan detail cabang ready per SKU beserta `Tersedia` atau `Sisa N`.
+4. Klik `×` pada cabang untuk menyembunyikannya dan fokus ke cabang yang mau dipesan. Klik `Tampilkan semua` untuk memunculkan lagi. Pilihan sembunyikan hanya berlaku untuk hasil cek saat itu, bukan mengubah pengaturan cabang.
+5. Klik `Salin Hasil` untuk menyalin hasil stok per SKU sebagai teks.
+
+Aturan qty:
+
+- `TERSEDIA` dianggap ready untuk qty berapa pun.
+- `TERSISA` hanya ready bila `Sisa N >= qty` pesanan.
+- `HABIS` dan `PRE_ORDER` tidak dihitung ready.
+- SKU yang sama dijumlahkan qty-nya.
+
+## Pengaturan Cabang
+
+Buka `Pengaturan cabang` di panel untuk memilih cabang JakartaNotebook yang dipakai saat cek stok (16 cabang: Gudang Online, Toko Jaknot, Pick N Go). Default semua cabang terpilih. Pilihan disimpan di `chrome.storage.local`, jadi tetap ada setelah refresh.
 
 ## File Penting
 
-- `manifest.json`: target Shopee/BigSeller, izin `activeTab`, dan resource PDF worker.
-- `content.js`: panel halaman, deteksi platform, pembacaan PDF, preview, dan salin.
-- `parser.js`: parsing teks PDF dan format pesan WhatsApp.
+- `manifest.json`: target Shopee/BigSeller, izin `storage`, host JakartaNotebook, background service worker, dan resource PDF worker.
+- `content.js`: panel halaman, deteksi platform, pembacaan PDF, preview, salin, tombol Cek Stok, dan pengaturan cabang.
+- `parser.js`: parsing teks PDF (termasuk multi-SKU dan qty) dan format pesan WhatsApp.
+- `stock.js`: daftar cabang JakartaNotebook dan logika ketersediaan stok per qty.
+- `background.js`: request GraphQL JakartaNotebook (batch, timeout, retry) supaya bebas CORS.
 - `config.js`: konfigurasi default store dan path worker PDF.
+- `fonts/poppins-*.woff2`: font Poppins 400–700 untuk tampilan panel.
 - `libs/pdf.min.js`: library PDF.js.
 - `libs/pdf.worker.min.js`: worker PDF.js.
 
@@ -28,6 +51,8 @@ Ambil data resi dari PDF label Shopee & BigSeller, lalu susun pesan WhatsApp sia
 
 - **Shopee**: Membaca request PDF dari halaman. Jika muncul pesan request belum ketemu, tunggu label selesai dimuat lalu klik lagi.
 - **BigSeller**: Membaca PDF langsung dari URL halaman. Pastikan label PDF sudah terbuka.
+- Hasil cek stok selalu diambil baru saat tombol `Cek Stok` diklik (tanpa cache stok).
+- Maksimal 10 SKU per request GraphQL; SKU lebih dari itu otomatis dipecah beberapa request.
 
 ## Konfigurasi
 

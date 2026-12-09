@@ -154,6 +154,19 @@
   return zone.length ? zone.join("\n") : "-";
 }
 
+  function addProduct(results, sku, qty) {
+    const normalizedSku = String(sku || "").toUpperCase();
+    const amount = Math.max(1, parseInt(qty, 10) || 1);
+
+    const existing = results.find(r => r.sku === normalizedSku);
+    if (existing) {
+      existing.qty = String((parseInt(existing.qty, 10) || 0) + amount);
+      return;
+    }
+
+    results.push({ sku: normalizedSku, qty: String(amount) });
+  }
+
   function findProducts(text) {
     const lines = cleanText(text)
       .split("\n")
@@ -161,9 +174,9 @@
       .filter(Boolean);
 
     if (lines.some(line => /Product Name.*Seller SKU.*Qty/i.test(line))) {
+      const results = [];
       let started = false;
-      let sku = "";
-      let qty = "1";
+      let totalQty = 0;
 
       for (const line of lines) {
         if (/Product Name.*Seller SKU.*Qty/i.test(line)) {
@@ -175,19 +188,24 @@
 
         const totalMatch = line.match(/Qty Total:\s*(\d{1,3})/i);
         if (totalMatch) {
-          qty = totalMatch[1];
+          totalQty = parseInt(totalMatch[1], 10) || 0;
           break;
         }
         if (/Order ID|Package ID/i.test(line)) break;
 
         const codes = line.match(/\b(?=[A-Z0-9]{4,14}\b)(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi);
-        if (!sku && codes) sku = codes[0].toUpperCase();
+        if (!codes || !codes.length) continue;
 
         const lineQty = line.match(/\s(\d{1,3})\s*$/);
-        if (lineQty) qty = lineQty[1];
+        addProduct(results, codes[0], lineQty ? lineQty[1] : 1);
       }
 
-      return sku ? [{ sku, qty }] : [];
+      // Kalau cuma satu produk dan qty barisnya tidak terbaca, pakai Qty Total.
+      if (results.length === 1 && totalQty > 0) {
+        results[0].qty = String(totalQty);
+      }
+
+      return results;
     }
 
     const results = [];
@@ -216,14 +234,8 @@
       if (skuIndex === -1) continue;
 
       const sku = parts[skuIndex].toUpperCase();
-
-      // qty ambil angka terakhir di baris
       const qtyMatch = line.match(/\s(\d{1,3})\s*$/);
-      const qty = qtyMatch ? qtyMatch[1] : "1";
-
-      if (!results.some(r => r.sku === sku)) {
-        results.push({ sku, qty });
-      }
+      addProduct(results, sku, qtyMatch ? qtyMatch[1] : 1);
     }
 
     return results;
