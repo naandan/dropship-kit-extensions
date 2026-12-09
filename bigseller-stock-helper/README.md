@@ -10,9 +10,12 @@ Bantu pekerjaan stok di BigSeller dengan tombol salin stok tersedia ke input, ch
 
 Tool ini berjalan di halaman keluar stok dan rule sinkron stok BigSeller:
 
-`https://www.bigseller.com/web/inventory/inout/list/add/page.htm*`
+`https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=out*`
 
 `https://www.bigseller.com/web/inventory/sync/rule/addEditPage.htm*`
+
+Tombol `Salin` dan `Checklist Stok > 0` hanya muncul di halaman stok keluar
+(`inoutType=out`), bukan di halaman stok masuk (`inoutType=in`).
 
 ## Cara Pakai
 

@@ -1,7 +1,32 @@
 // =======================
+// HALAMAN
+// =======================
+function getInoutType() {
+    try {
+        return (new URLSearchParams(window.location.search).get("inoutType") || "").toLowerCase();
+    } catch (_) {
+        return "";
+    }
+}
+
+// Salin stok hanya dipakai di halaman stok keluar.
+function isStockOutPage() {
+    return (
+        window.location.pathname.includes("/web/inventory/inout/list/add/page.htm") &&
+        getInoutType() === "out"
+    );
+}
+
+// =======================
 // COPY STOCK BUTTON
 // =======================
 function createButton() {
+    if (!isStockOutPage()) {
+        const existing = document.getElementById("copy-stock-btn");
+        if (existing) existing.remove();
+        return;
+    }
+
     const target = document.querySelector(".qty_el");
     if (!target) return;
 
@@ -56,10 +81,6 @@ function copyStock() {
             input.dispatchEvent(new Event('input', { bubbles: true }));
         }
     });
-}
-
-function isStockOutPage() {
-    return window.location.pathname.includes("/web/inventory/inout/list/add/page.htm");
 }
 
 function isSyncRulePage() {

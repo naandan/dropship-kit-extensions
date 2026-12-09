@@ -14,6 +14,7 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | --- | --- | --- | --- | --- |
 | `aliexpress-image-saver` | Dropship Kit - AliExpress Image Saver | AE Image | AliExpress | Preview dan simpan gambar produk. |
 | `bigseller-image-copy` | Dropship Kit - BigSeller Image Copy | BS Image | BigSeller | Salin link gambar variasi produk. |
+| `bigseller-jaknot-stock` | Dropship Kit - BigSeller JakartaNotebook Stock Filler | BS JN Stock | BigSeller & JakartaNotebook | Isi qty stok masuk dari stok cabang JakartaNotebook. |
 | `bigseller-price-updater` | Dropship Kit - BigSeller Price Updater | BS Price | BigSeller & JakartaNotebook | Update harga variasi dari harga JakartaNotebook. |
 | `bigseller-stock-helper` | Dropship Kit - BigSeller Stock Helper | BS Stock | BigSeller | Salin stok tersedia ke input dan checklist produk. |
 | `bigseller-title-editor` | Dropship Kit - BigSeller Title Editor | BS Title | BigSeller | Salin dan terapkan judul produk secara massal. |
@@ -35,8 +36,9 @@ Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
 | --- | --- |
 | `aliexpress-image-saver` | Semua halaman AliExpress (`*://*.aliexpress.com/*`); gambar diambil dari `ae-pic-a1.aliexpress-media.com`. |
 | `bigseller-image-copy` | `https://www.bigseller.com/web/listing/shopee/active/edit/*` |
+| `bigseller-jaknot-stock` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=in*` |
 | `bigseller-price-updater` | `https://www.bigseller.com/web/listing/shopee/active/edit/*`, `.../shopee/edit/*`, `.../tiktok/edit/*` |
-| `bigseller-stock-helper` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm*` dan `.../inventory/sync/rule/addEditPage.htm*` |
+| `bigseller-stock-helper` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=out*` dan `.../inventory/sync/rule/addEditPage.htm*` |
 | `bigseller-title-editor` | `https://www.bigseller.com/web/listing/*` |
 | `bigseller-variant-copier` | `https://www.bigseller.com/web/listing/shopee/active/edit/*` dan `https://www.bigseller.com/web/listing/tiktok/edit/*` |
 | `jakartanotebook-spec-copy` | `https://www.jakartanotebook.com/*` |

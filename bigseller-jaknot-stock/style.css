@@ -1,0 +1,69 @@
+.bsjn-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 0;
+  padding: 2px 8px;
+  border: 1px solid #4934b2;
+  border-radius: 4px;
+  background: #4934b2;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.14s ease, border-color 0.14s ease,
+    opacity 0.14s ease;
+}
+
+.bsjn-btn:hover:not(:disabled) {
+  background: #312375;
+  border-color: #312375;
+}
+
+.bsjn-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bsjn-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bsjn-badge--ok {
+  background: #e8f5ee;
+  border-color: #c4e6d2;
+  color: #0f7a3d;
+}
+
+.bsjn-badge--limited {
+  background: #fff6e5;
+  border-color: #ffe0b2;
+  color: #a15c00;
+}
+
+.bsjn-badge--muted {
+  background: #f2f2f5;
+  border-color: #e3e2e8;
+  color: #6b6a71;
+}
+
+.bsjn-badge--error {
+  background: #fdecec;
+  border-color: #f5c2c0;
+  color: #b42318;
+}
