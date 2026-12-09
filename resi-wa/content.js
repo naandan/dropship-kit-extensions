@@ -7,12 +7,16 @@
   const isBigSeller = location.hostname.includes("b1.bigseller.pro");
 
   const STOCK_CONFIG_KEY = "rwStock.config.v1";
+  const STORE_CONFIG_KEY = "rwConfig.v1";
 
   const state = {
     lastText: "",
     lastMessage: "",
     lastLayout: null,
     parsed: null,
+    previewDirty: false,
+    storeConfig: getDefaultStoreConfig(),
+    storeConfigTouched: false,
     stockProducts: [],
     stockResults: {},
     stockCheckedAt: 0,
@@ -21,6 +25,8 @@
     hiddenBranches: new Set(),
     checking: false
   };
+
+  let storeConfigReady = null;
 
   function createPanel() {
     const panel = document.createElement("div");
@@ -41,6 +47,23 @@
           <button class="rw-btn rw-btn-sm" id="rw-copy-stock" disabled>Salin Hasil</button>
         </div>
         <div class="rw-stock-result" id="rw-stock-result">Belum ada pengecekan.</div>
+      </details>
+      <details id="rw-store-box">
+        <summary>Pengaturan Toko</summary>
+        <label class="rw-field">
+          <span>Nama Toko (default)</span>
+          <input type="text" id="rw-store-name" autocomplete="off" spellcheck="false">
+          <small class="rw-hint">Dipakai kalau nama toko tidak terbaca dari PDF.</small>
+        </label>
+        <label class="rw-field">
+          <span>No. WhatsApp</span>
+          <input type="text" id="rw-phone" autocomplete="off" spellcheck="false" inputmode="tel">
+        </label>
+        <label class="rw-field">
+          <span>Email</span>
+          <input type="email" id="rw-email" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="rw-config-status" id="rw-config-status">Perubahan tersimpan otomatis.</div>
       </details>
       <details id="rw-branch-box">
         <summary>Pengaturan cabang</summary>
@@ -186,6 +209,51 @@
         background: #fffbeb;
         border-color: #fde68a;
         color: #92400e;
+      }
+
+      #resi-wa-panel .rw-field {
+        display: block;
+        margin-top: 6px;
+        font-size: 12px;
+      }
+
+      #resi-wa-panel .rw-field > span {
+        display: block;
+        margin-bottom: 2px;
+        color: #4b5563;
+      }
+
+      #resi-wa-panel .rw-field input {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font: 12px Poppins, Arial, sans-serif;
+        color: #111;
+        background: #fafafa;
+      }
+
+      #resi-wa-panel .rw-field input:focus {
+        outline: 2px solid #bfdbfe;
+        border-color: #2563eb;
+      }
+
+      #resi-wa-panel .rw-config-status {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #059669;
+      }
+
+      #resi-wa-panel .rw-config-status.error {
+        color: #b91c1c;
+      }
+
+      #resi-wa-panel .rw-hint {
+        display: block;
+        margin-top: 2px;
+        color: #9ca3af;
+        font-size: 10px;
       }
 
       #resi-wa-panel details {
@@ -626,6 +694,147 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Pengaturan toko                                                    */
+  /* ------------------------------------------------------------------ */
+
+  function getDefaultStoreConfig() {
+    const cfg = window.RESI_WA_CONFIG || {};
+    return {
+      storeName: cfg.defaultStoreName || "",
+      phone: cfg.defaultPhone || "",
+      email: cfg.defaultEmail || ""
+    };
+  }
+
+  function pickStoreValue(source, key, fallback) {
+    return source && typeof source[key] === "string" ? source[key] : fallback;
+  }
+
+  function normalizeStoreConfig(value) {
+    const defaults = getDefaultStoreConfig();
+    const source = value && typeof value === "object" ? value : {};
+
+    return {
+      storeName: pickStoreValue(source, "storeName", defaults.storeName),
+      phone: pickStoreValue(source, "phone", defaults.phone),
+      email: pickStoreValue(source, "email", defaults.email)
+    };
+  }
+
+  function applyStoreConfig(config) {
+    const cfg = window.RESI_WA_CONFIG || (window.RESI_WA_CONFIG = {});
+
+    cfg.defaultStoreName = config.storeName;
+    cfg.defaultPhone = config.phone;
+    cfg.defaultEmail = config.email;
+
+    state.storeConfig = {
+      storeName: config.storeName,
+      phone: config.phone,
+      email: config.email
+    };
+  }
+
+  function renderStoreFields(config) {
+    storeNameInput.value = config.storeName;
+    phoneInput.value = config.phone;
+    emailInput.value = config.email;
+  }
+
+  function readStoreFields() {
+    return {
+      storeName: storeNameInput.value.trim(),
+      phone: phoneInput.value.trim(),
+      email: emailInput.value.trim()
+    };
+  }
+
+  async function loadStoreConfig() {
+    let stored = null;
+
+    try {
+      const data = await chrome.storage.local.get(STORE_CONFIG_KEY);
+      stored = data ? data[STORE_CONFIG_KEY] : null;
+    } catch (_) {
+      stored = null;
+    }
+
+    if (state.storeConfigTouched) return;
+
+    const config = stored
+      ? normalizeStoreConfig(stored)
+      : getDefaultStoreConfig();
+
+    applyStoreConfig(config);
+    renderStoreFields(config);
+  }
+
+  function updateParsedStoreConfig(config, previous) {
+    if (!state.parsed) return;
+
+    state.parsed.phone = config.phone;
+    state.parsed.email = config.email;
+
+    const parsedName = String(state.parsed.storeName || "").trim();
+
+    // Nama toko dari PDF tetap dipakai. Nilai pengaturan hanya menggantikan
+    // nama default/kosong.
+    if (!parsedName || parsedName === previous.storeName) {
+      state.parsed.storeName = config.storeName;
+    }
+
+    if (state.previewDirty) return;
+
+    const msg = window.ResiParser.formatWhatsApp(state.parsed);
+    state.lastMessage = msg;
+    preview.value = msg;
+    copyBtn.disabled = !msg.trim();
+  }
+
+  let storeSaveTimer = null;
+  let configStatusTimer = null;
+
+  function setConfigStatus(text, isError) {
+    configStatus.textContent = text;
+    configStatus.classList.toggle("error", !!isError);
+
+    clearTimeout(configStatusTimer);
+
+    if (!isError) {
+      configStatusTimer = setTimeout(function () {
+        configStatus.textContent = "Perubahan tersimpan otomatis.";
+      }, 1500);
+    }
+  }
+
+  function scheduleStoreConfigSave() {
+    state.storeConfigTouched = true;
+
+    const previous = {
+      storeName: state.storeConfig.storeName,
+      phone: state.storeConfig.phone,
+      email: state.storeConfig.email
+    };
+    const config = readStoreFields();
+
+    applyStoreConfig(config);
+    updateParsedStoreConfig(config, previous);
+
+    configStatus.textContent = "Menyimpan...";
+    configStatus.classList.remove("error");
+
+    clearTimeout(storeSaveTimer);
+    storeSaveTimer = setTimeout(async function () {
+      try {
+        await chrome.storage.local.set({ [STORE_CONFIG_KEY]: config });
+        setConfigStatus("Tersimpan");
+      } catch (_) {
+        setConfigStatus("Gagal menyimpan.", true);
+      }
+    }, 400);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Pengaturan cabang                                                  */
   /* ------------------------------------------------------------------ */
 
@@ -1008,6 +1217,10 @@
   const parseInfo = panel.querySelector("#rw-parse-info");
   const stockBox = panel.querySelector("#rw-stock-box");
   const stockResult = panel.querySelector("#rw-stock-result");
+  const storeNameInput = panel.querySelector("#rw-store-name");
+  const phoneInput = panel.querySelector("#rw-phone");
+  const emailInput = panel.querySelector("#rw-email");
+  const configStatus = panel.querySelector("#rw-config-status");
   const branchGroups = panel.querySelector("#rw-branch-groups");
 
   const setStatus = (text) => {
@@ -1048,6 +1261,8 @@
       raw.value = text;
       copyLayoutBtn.disabled = !layout;
 
+      if (storeConfigReady) await storeConfigReady;
+
       const parsed =
         layout && window.ResiParser.parseResiDocument
           ? window.ResiParser.parseResiDocument({ text: text, layout: layout })
@@ -1058,6 +1273,7 @@
       const msg = window.ResiParser.formatWhatsApp(parsed);
 
       state.parsed = parsed;
+      state.previewDirty = false;
       state.lastMessage = msg;
       preview.value = msg;
 
@@ -1083,6 +1299,7 @@
   });
 
   preview.addEventListener("input", () => {
+    state.previewDirty = true;
     state.lastMessage = preview.value;
     copyBtn.disabled = !state.lastMessage.trim();
   });
@@ -1122,6 +1339,13 @@
 
     if (state.stockCheckedAt) renderStock();
   });
+
+  storeNameInput.addEventListener("input", scheduleStoreConfigSave);
+  phoneInput.addEventListener("input", scheduleStoreConfigSave);
+  emailInput.addEventListener("input", scheduleStoreConfigSave);
+
+  renderStoreFields(getDefaultStoreConfig());
+  storeConfigReady = loadStoreConfig();
 
   renderBranchSettings();
   loadBranchConfig().then(() => {

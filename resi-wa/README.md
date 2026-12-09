@@ -51,7 +51,7 @@ Buka `Pengaturan cabang` di panel untuk memilih cabang JakartaNotebook yang dipa
 - `parser.js`: parsing teks/layout PDF (kolom SKU, qty, alamat, validasi `Qty Total`) dan format pesan WhatsApp.
 - `stock.js`: daftar cabang JakartaNotebook dan logika ketersediaan stok per qty.
 - `background.js`: request GraphQL JakartaNotebook (batch, timeout, retry) supaya bebas CORS.
-- `config.js`: konfigurasi default store dan path worker PDF.
+- `config.js`: nilai default awal pengaturan toko dan path worker PDF.
 - `fonts/poppins-*.woff2`: font Poppins 400–700 untuk tampilan panel.
 - `libs/pdf.min.js`: library PDF.js.
 - `libs/pdf.worker.min.js`: worker PDF.js.
@@ -65,8 +65,10 @@ Buka `Pengaturan cabang` di panel untuk memilih cabang JakartaNotebook yang dipa
 
 ## Konfigurasi
 
-Sesuaikan `config.js`:
+Nilai default ada di `config.js`, tapi bisa diedit langsung dari panel **Pengaturan Toko**:
 
-- `defaultStoreName`: nama toko default.
-- `defaultPhone`: nomor WhatsApp default.
-- `defaultEmail`: email default.
+- **Nama Toko** — dipakai kalau nama toko tidak terbaca dari PDF.
+- **No. WhatsApp** — selalu dipakai di pesan.
+- **Email** — selalu dipakai di pesan.
+
+Perubahan tersimpan otomatis di `chrome.storage.local`, jadi tetap ada setelah refresh dan berlaku untuk pengambilan PDF berikutnya. Kalau preview sudah diedit manual, perubahan pengaturan tidak menimpa preview tersebut.
