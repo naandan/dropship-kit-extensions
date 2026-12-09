@@ -30,8 +30,9 @@ Ambil data resi dari PDF label Shopee & BigSeller, susun pesan WhatsApp siap sal
 1. Setelah `Ambil Data PDF`, klik `Cek Stok`.
 2. SKU dan qty dibaca dari bagian `SKU Produk :` di kotak preview. Kalau perlu, edit SKU/qty di preview dulu — yang dicek adalah isi preview saat tombol diklik.
 3. Panel `Stok JakartaNotebook` langsung menampilkan detail cabang ready per SKU beserta `Tersedia` atau `Sisa N`.
-4. Klik `×` pada cabang untuk menyembunyikannya dan fokus ke cabang yang mau dipesan. Klik `Tampilkan semua` untuk memunculkan lagi. Pilihan sembunyikan hanya berlaku untuk hasil cek saat itu, bukan mengubah pengaturan cabang.
-5. Klik `Salin Hasil` untuk menyalin hasil stok per SKU sebagai teks.
+4. Kalau satu resi berisi **lebih dari 1 SKU**, panel hanya menampilkan cabang yang ready untuk **semua** SKU di resi tersebut. Label `Sisa N` memakai sisa terkecil di antara SKU, karena itulah yang membatasi. Kalau ada SKU yang gagal/tidak ditemukan/nonaktif, SKU tersebut ditandai dan tidak ada cabang yang dianggap ready.
+5. Klik `×` pada cabang untuk menyembunyikannya dan fokus ke cabang yang mau dipesan. Klik `Tampilkan semua` untuk memunculkan lagi. Pilihan sembunyikan hanya berlaku untuk hasil cek saat itu, bukan mengubah pengaturan cabang.
+6. Klik `Salin Hasil` untuk menyalin hasil stok per SKU sebagai teks.
 
 Aturan qty:
 
@@ -39,6 +40,7 @@ Aturan qty:
 - `TERSISA` hanya ready bila `Sisa N >= qty` pesanan.
 - `HABIS` dan `PRE_ORDER` tidak dihitung ready.
 - SKU yang sama dijumlahkan qty-nya.
+- Resi dengan lebih dari 1 SKU hanya menampilkan cabang yang memenuhi qty semua SKU sekaligus.
 
 ## Pengaturan Cabang
 

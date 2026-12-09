@@ -309,6 +309,24 @@
         gap: 6px;
       }
 
+      #resi-wa-panel .rw-stock-combined-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      #resi-wa-panel .rw-stock-combined-label {
+        font-weight: 700;
+      }
+
+      #resi-wa-panel .rw-stock-sku-list {
+        margin-top: 2px;
+        color: #6b7280;
+        font-size: 11px;
+        word-break: break-word;
+      }
+
       #resi-wa-panel .rw-stock-sku-name {
         font-family: Consolas, monospace;
         font-weight: 700;
@@ -937,6 +955,79 @@
     return { status: "ok", ready: ready };
   }
 
+  function stockStatusMessage(result) {
+    if (result.status === "error") return "Gagal: " + result.message;
+    if (result.status === "notfound") {
+      return "SKU tidak ditemukan di JakartaNotebook.";
+    }
+    if (result.status === "inactive") {
+      return "Produk nonaktif atau tanpa data stok.";
+    }
+    if (result.status === "pending") return "Memproses...";
+    return "Tidak ada cabang ready.";
+  }
+
+  /**
+   * Satu resi bisa berisi lebih dari satu SKU. Untuk itu cabang yang
+   * ditampilkan hanya cabang yang ready untuk SEMUA SKU di resi tersebut.
+   */
+  function combineEntryResults(entries) {
+    const pending = entries.some(function (entry) {
+      return entry.result.status === "pending";
+    });
+    if (pending) return { status: "pending" };
+
+    const failed = entries.filter(function (entry) {
+      return entry.result.status !== "ok";
+    });
+    if (failed.length) return { status: "blocked", failed: failed };
+
+    const common = [];
+
+    for (const candidate of entries[0].result.ready) {
+      const key = S.normalizeBranchName(candidate.name);
+      const branches = [];
+
+      const allReady = entries.every(function (entry) {
+        const match = entry.result.ready.find(function (item) {
+          return S.normalizeBranchName(item.name) === key;
+        });
+
+        if (!match) return false;
+        branches.push(match.branch);
+        return true;
+      });
+
+      if (allReady) {
+        common.push({ name: candidate.name, branches: branches });
+      }
+    }
+
+    return { status: "ok", ready: common };
+  }
+
+  /**
+   * Label gabungan: kalau salah satu SKU hanya menyisakan stok terbatas,
+   * tampilkan sisa terkecil karena itulah yang membatasi semua SKU.
+   */
+  function combinedBranchLabel(branches) {
+    let minRemaining = -1;
+
+    for (const branch of branches || []) {
+      const type = String((branch && branch.type) || "").toUpperCase();
+      if (type !== "TERSISA") continue;
+
+      const remaining = S.parseRemainingCount(branch.text);
+      if (remaining < 0) continue;
+      if (minRemaining === -1 || remaining < minRemaining) {
+        minRemaining = remaining;
+      }
+    }
+
+    if (minRemaining >= 0) return "Sisa " + minRemaining;
+    return branches && branches.length ? S.branchLabel(branches[0]) : "\u2014";
+  }
+
   function buildBranchChip(text, fullName, detailText) {
     const chip = makeEl("span", "rw-chip");
     chip.appendChild(makeEl("span", "rw-chip-label", text));
@@ -1003,58 +1094,64 @@
       return { product: product, result: evaluateEntry(product, activeBranchNames) };
     });
 
-    for (const entry of entries) {
-      const product = entry.product;
-      const result = entry.result;
+    const combined = products.length > 1 ? combineEntryResults(entries) : null;
 
-      const row = makeEl("div", "rw-stock-sku");
-      const head = makeEl("div", "rw-stock-sku-head");
+    if (combined) {
+      stockResult.appendChild(buildCombinedRow(products, combined));
+    } else {
+      for (const entry of entries) {
+        const product = entry.product;
+        const result = entry.result;
 
-      head.appendChild(makeEl("span", "rw-stock-sku-name", product.sku));
-      head.appendChild(makeEl("span", "rw-stock-qty", "\u00d7" + product.qty));
-      row.appendChild(head);
+        const row = makeEl("div", "rw-stock-sku");
+        const head = makeEl("div", "rw-stock-sku-head");
 
-      if (result.status === "pending") {
-        row.appendChild(makeEl("div", "rw-stock-pending", "Memproses..."));
-      } else if (result.status === "error") {
-        row.appendChild(
-          makeEl("div", "rw-stock-error", "Gagal: " + result.message)
-        );
-      } else if (result.status === "notfound") {
-        row.appendChild(
-          makeEl("div", "rw-stock-error", "SKU tidak ditemukan di JakartaNotebook.")
-        );
-      } else if (result.status === "inactive") {
-        row.appendChild(
-          makeEl("div", "rw-stock-error", "Produk nonaktif atau tanpa data stok.")
-        );
-      } else if (result.ready.length) {
-        const list = makeEl("div", "rw-stock-branches");
+        head.appendChild(makeEl("span", "rw-stock-sku-name", product.sku));
+        head.appendChild(makeEl("span", "rw-stock-qty", "\u00d7" + product.qty));
+        row.appendChild(head);
 
-        for (const ready of result.ready) {
-          list.appendChild(
-            buildBranchChip(
-              S.branchShort(ready.name) +
-                " \u00b7 " +
-                S.branchLabel(ready.branch),
-              ready.name,
-              S.branchLabel(ready.branch)
+        if (result.status === "pending") {
+          row.appendChild(makeEl("div", "rw-stock-pending", "Memproses..."));
+        } else if (result.status === "error") {
+          row.appendChild(
+            makeEl("div", "rw-stock-error", "Gagal: " + result.message)
+          );
+        } else if (result.status === "notfound") {
+          row.appendChild(
+            makeEl("div", "rw-stock-error", "SKU tidak ditemukan di JakartaNotebook.")
+          );
+        } else if (result.status === "inactive") {
+          row.appendChild(
+            makeEl("div", "rw-stock-error", "Produk nonaktif atau tanpa data stok.")
+          );
+        } else if (result.ready.length) {
+          const list = makeEl("div", "rw-stock-branches");
+
+          for (const ready of result.ready) {
+            list.appendChild(
+              buildBranchChip(
+                S.branchShort(ready.name) +
+                  " \u00b7 " +
+                  S.branchLabel(ready.branch),
+                ready.name,
+                S.branchLabel(ready.branch)
+              )
+            );
+          }
+
+          row.appendChild(list);
+        } else {
+          row.appendChild(
+            makeEl(
+              "div",
+              "rw-stock-none",
+              "Tidak ada cabang ready untuk qty " + product.qty + "."
             )
           );
         }
 
-        row.appendChild(list);
-      } else {
-        row.appendChild(
-          makeEl(
-            "div",
-            "rw-stock-none",
-            "Tidak ada cabang ready untuk qty " + product.qty + "."
-          )
-        );
+        stockResult.appendChild(row);
       }
-
-      stockResult.appendChild(row);
     }
 
     const time = makeEl(
@@ -1064,11 +1161,84 @@
     );
     stockResult.appendChild(time);
 
-    state.stockText = buildStockText(entries);
+    state.stockText = buildStockText(entries, combined);
     copyStockBtn.disabled = !state.stockText;
   }
 
-  function buildStockText(entries) {
+  function buildCombinedRow(products, combined) {
+    const row = makeEl("div", "rw-stock-sku");
+    const head = makeEl("div", "rw-stock-combined-head");
+
+    head.appendChild(
+      makeEl("span", "rw-stock-combined-label", "Cabang ready untuk semua SKU")
+    );
+    head.appendChild(
+      makeEl("span", "rw-stock-qty", products.length + " SKU")
+    );
+    row.appendChild(head);
+
+    row.appendChild(
+      makeEl(
+        "div",
+        "rw-stock-sku-list",
+        products
+          .map(function (product) {
+            return product.sku + " \u00d7" + product.qty;
+          })
+          .join(" \u00b7 ")
+      )
+    );
+
+    if (combined.status === "pending") {
+      row.appendChild(makeEl("div", "rw-stock-pending", "Memproses..."));
+    } else if (combined.status === "blocked") {
+      for (const entry of combined.failed) {
+        row.appendChild(
+          makeEl(
+            "div",
+            "rw-stock-error",
+            entry.product.sku + ": " + stockStatusMessage(entry.result)
+          )
+        );
+      }
+
+      row.appendChild(
+        makeEl(
+          "div",
+          "rw-stock-none",
+          "Tidak ada cabang ready untuk semua SKU."
+        )
+      );
+    } else if (combined.ready.length) {
+      const list = makeEl("div", "rw-stock-branches");
+
+      for (const ready of combined.ready) {
+        const label = combinedBranchLabel(ready.branches);
+
+        list.appendChild(
+          buildBranchChip(
+            S.branchShort(ready.name) + " \u00b7 " + label,
+            ready.name,
+            label
+          )
+        );
+      }
+
+      row.appendChild(list);
+    } else {
+      row.appendChild(
+        makeEl(
+          "div",
+          "rw-stock-none",
+          "Tidak ada cabang ready untuk semua SKU."
+        )
+      );
+    }
+
+    return row;
+  }
+
+  function buildStockText(entries, combined) {
     const lines = [];
 
     lines.push(
@@ -1076,6 +1246,52 @@
     );
 
     lines.push("");
+
+    if (combined) {
+      lines.push(
+        "Resi " +
+          entries.length +
+          " SKU: " +
+          entries
+            .map(function (entry) {
+              return (
+                entry.product.sku + " (" + entry.product.qty + ")"
+              );
+            })
+            .join(", ")
+      );
+
+      if (combined.status === "ok") {
+        lines.push(
+          "Cabang ready semua SKU: " +
+            (combined.ready.length
+              ? combined.ready
+                  .map(function (ready) {
+                    return (
+                      S.branchShort(ready.name) +
+                      " (" +
+                      combinedBranchLabel(ready.branches) +
+                      ")"
+                    );
+                  })
+                  .join(", ")
+              : "tidak ada")
+        );
+      } else if (combined.status === "blocked") {
+        for (const entry of combined.failed) {
+          lines.push(
+            entry.product.sku +
+              ": " +
+              stockStatusMessage(entry.result)
+          );
+        }
+        lines.push("Cabang ready semua SKU: tidak ada");
+      } else {
+        lines.push("Memproses...");
+      }
+
+      return lines.join("\n");
+    }
 
     for (const entry of entries) {
       const product = entry.product;
