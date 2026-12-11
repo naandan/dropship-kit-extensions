@@ -8,6 +8,7 @@
 
   const STOCK_CONFIG_KEY = "rwStock.config.v1";
   const STORE_CONFIG_KEY = "rwConfig.v1";
+  const SEND_CONFIG_KEY = "rwSendConfig.v1";
 
   const state = {
     lastText: "",
@@ -20,9 +21,15 @@
     stockResults: {},
     stockCheckedAt: 0,
     stockText: "",
-    branchConfig: S ? S.normalizeBranchConfig(null) : { branches: [] },
+    branchConfig: S
+      ? S.normalizeBranchConfig(null)
+      : { branches: [], phones: {} },
     hiddenBranches: new Set(),
-    checking: false
+    checking: false,
+    sendConfig: getDefaultSendConfig(),
+    sendConfigTouched: false,
+    pdfUrl: "",
+    sending: false
   };
 
   let storeConfigReady = null;
@@ -46,6 +53,15 @@
           <button class="rw-btn rw-btn-sm" id="rw-copy-stock" disabled>Salin Hasil</button>
         </div>
         <div class="rw-stock-result" id="rw-stock-result">Belum ada pengecekan.</div>
+        <div class="rw-send-area" id="rw-send-area" hidden>
+          <label class="rw-field">
+            <span>Kirim ke cabang ready</span>
+            <select id="rw-send-branch"></select>
+          </label>
+          <div class="rw-send-hint" id="rw-send-hint"></div>
+          <button class="rw-btn" id="rw-send-wa">Kirim Pesan WA</button>
+          <div class="rw-send-status" id="rw-send-result"></div>
+        </div>
       </details>
       <details id="rw-store-box">
         <summary>Pengaturan Toko</summary>
@@ -63,6 +79,22 @@
           <input type="email" id="rw-email" autocomplete="off" spellcheck="false">
         </label>
         <div class="rw-config-status" id="rw-config-status">Perubahan tersimpan otomatis.</div>
+      </details>
+      <details id="rw-send-box">
+        <summary>Pengaturan Kirim Pesan</summary>
+        <label class="rw-field">
+          <span>Base URL Gateway</span>
+          <input type="url" id="rw-send-base" autocomplete="off" spellcheck="false" placeholder="https://chatline.aeria.my.id">
+        </label>
+        <label class="rw-field">
+          <span>API Key</span>
+          <input type="text" id="rw-send-api-key" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="rw-field">
+          <span>Client ID</span>
+          <input type="text" id="rw-send-client-id" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="rw-config-status" id="rw-send-status">Perubahan tersimpan otomatis.</div>
       </details>
       <details id="rw-branch-box">
         <summary>Pengaturan cabang</summary>
@@ -362,6 +394,49 @@
         font-size: 11px;
       }
 
+      #resi-wa-panel .rw-send-area {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e5e7eb;
+      }
+
+      #resi-wa-panel .rw-send-area[hidden] {
+        display: none;
+      }
+
+      #resi-wa-panel .rw-send-area select {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font: 12px Poppins, Arial, sans-serif;
+        color: #111;
+        background: #fafafa;
+      }
+
+      #resi-wa-panel .rw-send-area .rw-btn {
+        width: 100%;
+        margin-top: 6px;
+      }
+
+      #resi-wa-panel .rw-send-hint {
+        margin-top: 4px;
+        color: #6b7280;
+        font-size: 11px;
+      }
+
+      #resi-wa-panel .rw-send-status {
+        margin-top: 6px;
+        color: #059669;
+        font-size: 11px;
+        white-space: pre-wrap;
+      }
+
+      #resi-wa-panel .rw-send-status.error {
+        color: #b91c1c;
+      }
+
       #resi-wa-panel .rw-branch-group {
         margin-bottom: 8px;
       }
@@ -382,6 +457,22 @@
 
       #resi-wa-panel .rw-branch-option input {
         margin-top: 2px;
+      }
+
+      #resi-wa-panel .rw-branch-item {
+        margin-bottom: 6px;
+      }
+
+      #resi-wa-panel .rw-branch-phone input {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 4px 6px;
+        margin-top: 2px;
+        font: 11px Poppins, Arial, sans-serif;
+        color: #111;
+        background: #fafafa;
       }
     `;
 
@@ -778,6 +869,97 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Pengaturan kirim pesan                                             */
+  /* ------------------------------------------------------------------ */
+
+  function getDefaultSendConfig() {
+    const cfg = window.RESI_WA_CONFIG || {};
+    return {
+      baseUrl: cfg.defaultSendBaseUrl || "https://chatline.aeria.my.id",
+      apiKey: cfg.defaultSendApiKey || "",
+      clientId: cfg.defaultSendClientId || ""
+    };
+  }
+
+  function normalizeSendConfig(value) {
+    const defaults = getDefaultSendConfig();
+    const source = value && typeof value === "object" ? value : {};
+
+    return {
+      baseUrl: pickStoreValue(source, "baseUrl", defaults.baseUrl),
+      apiKey: pickStoreValue(source, "apiKey", defaults.apiKey),
+      clientId: pickStoreValue(source, "clientId", defaults.clientId)
+    };
+  }
+
+  function renderSendFields(config) {
+    sendBaseInput.value = config.baseUrl;
+    sendApiKeyInput.value = config.apiKey;
+    sendClientIdInput.value = config.clientId;
+  }
+
+  function readSendFields() {
+    return {
+      baseUrl: sendBaseInput.value.trim(),
+      apiKey: sendApiKeyInput.value.trim(),
+      clientId: sendClientIdInput.value.trim()
+    };
+  }
+
+  async function loadSendConfig() {
+    let stored = null;
+
+    try {
+      const data = await chrome.storage.local.get(SEND_CONFIG_KEY);
+      stored = data ? data[SEND_CONFIG_KEY] : null;
+    } catch (_) {
+      stored = null;
+    }
+
+    if (state.sendConfigTouched) return;
+
+    const config = stored ? normalizeSendConfig(stored) : getDefaultSendConfig();
+    state.sendConfig = config;
+    renderSendFields(config);
+  }
+
+  let sendSaveTimer = null;
+  let sendStatusTimer = null;
+
+  function setSendStatus(text, isError) {
+    sendStatus.textContent = text;
+    sendStatus.classList.toggle("error", !!isError);
+
+    clearTimeout(sendStatusTimer);
+
+    if (!isError) {
+      sendStatusTimer = setTimeout(function () {
+        sendStatus.textContent = "Perubahan tersimpan otomatis.";
+      }, 1500);
+    }
+  }
+
+  function scheduleSendConfigSave() {
+    state.sendConfigTouched = true;
+
+    const config = readSendFields();
+    state.sendConfig = config;
+
+    sendStatus.textContent = "Menyimpan...";
+    sendStatus.classList.remove("error");
+
+    clearTimeout(sendSaveTimer);
+    sendSaveTimer = setTimeout(async function () {
+      try {
+        await chrome.storage.local.set({ [SEND_CONFIG_KEY]: config });
+        setSendStatus("Tersimpan");
+      } catch (_) {
+        setSendStatus("Gagal menyimpan.", true);
+      }
+    }, 400);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Pengaturan cabang                                                  */
   /* ------------------------------------------------------------------ */
 
@@ -797,11 +979,48 @@
   async function saveBranchConfig() {
     try {
       await chrome.storage.local.set({
-        [STOCK_CONFIG_KEY]: { branches: state.branchConfig.branches }
+        [STOCK_CONFIG_KEY]: {
+          branches: state.branchConfig.branches,
+          phones: state.branchConfig.phones
+        }
       });
     } catch (_) {
       // Gagal simpan bukan alasan untuk menghentikan pengecekan.
     }
+  }
+
+  let branchSaveTimer = null;
+
+  function scheduleBranchConfigSave() {
+    clearTimeout(branchSaveTimer);
+    branchSaveTimer = setTimeout(saveBranchConfig, 400);
+  }
+
+  function readBranchPhonesFromDom() {
+    if (!state.branchConfig.phones) state.branchConfig.phones = {};
+
+    const inputs = branchGroups.querySelectorAll(".rw-branch-phone-input");
+    for (const input of inputs) {
+      const name = input.dataset.branch;
+      if (!name) continue;
+
+      const value = input.value.trim();
+      if (value) state.branchConfig.phones[name] = value;
+      else delete state.branchConfig.phones[name];
+    }
+  }
+
+  function onBranchPhoneInput(event) {
+    if (!state.branchConfig.phones) state.branchConfig.phones = {};
+
+    const name = event.target.dataset.branch;
+    if (!name) return;
+
+    const value = event.target.value.trim();
+    if (value) state.branchConfig.phones[name] = value;
+    else delete state.branchConfig.phones[name];
+
+    scheduleBranchConfigSave();
   }
 
   function renderBranchSettings() {
@@ -824,6 +1043,8 @@
       group.appendChild(makeEl("div", "rw-branch-group-label", category.label));
 
       for (const branch of branches) {
+        const item = makeEl("div", "rw-branch-item");
+
         const label = makeEl("label", "rw-branch-option");
         const input = document.createElement("input");
         input.type = "checkbox";
@@ -833,7 +1054,22 @@
         const text = makeEl("span", "", branch.short + " \u00b7 " + branch.name);
 
         label.append(input, text);
-        group.appendChild(label);
+        item.appendChild(label);
+
+        const phoneWrap = makeEl("div", "rw-branch-phone");
+        const phone = document.createElement("input");
+        phone.type = "tel";
+        phone.className = "rw-branch-phone-input";
+        phone.dataset.branch = branch.name;
+        phone.placeholder = "No. WA cabang";
+        phone.value =
+          (state.branchConfig.phones && state.branchConfig.phones[branch.name]) ||
+          "";
+        phone.addEventListener("input", onBranchPhoneInput);
+        phoneWrap.appendChild(phone);
+        item.appendChild(phoneWrap);
+
+        group.appendChild(item);
       }
 
       branchGroups.appendChild(group);
@@ -979,6 +1215,7 @@
     state.stockText = "";
 
     if (!state.stockCheckedAt || !state.stockProducts.length) {
+      setReadyBranchOptions([]);
       stockResult.textContent = state.stockProducts.length
         ? "Memproses..."
         : "Belum ada pengecekan. Klik Cek Stok.";
@@ -1020,6 +1257,21 @@
     });
 
     const combined = products.length > 1 ? combineEntryResults(entries) : null;
+
+    let readyBranchNames = [];
+
+    if (combined) {
+      readyBranchNames =
+        combined.status === "ok"
+          ? combined.ready.map(function (ready) {
+              return ready.name;
+            })
+          : [];
+    } else if (entries.length && entries[0].result.status === "ok") {
+      readyBranchNames = entries[0].result.ready.map(function (ready) {
+        return ready.name;
+      });
+    }
 
     if (combined) {
       stockResult.appendChild(buildCombinedRow(products, combined));
@@ -1088,6 +1340,8 @@
 
     state.stockText = buildStockText(entries, combined);
     copyStockBtn.disabled = !state.stockText;
+
+    setReadyBranchOptions(readyBranchNames);
   }
 
   function buildCombinedRow(products, combined) {
@@ -1256,6 +1510,160 @@
     return lines.join("\n");
   }
 
+  function selectedBranchPhone() {
+    const name = sendBranchSelect.value;
+    if (!name) return "";
+    return (state.branchConfig.phones && state.branchConfig.phones[name]) || "";
+  }
+
+  function renderSendHint() {
+    const name = sendBranchSelect.value;
+
+    if (!name) {
+      sendHint.textContent = "";
+      sendWaBtn.disabled = true;
+      return;
+    }
+
+    const phone = selectedBranchPhone();
+
+    if (phone) {
+      sendHint.textContent = "Tujuan: " + S.normalizePhone(phone);
+      sendWaBtn.disabled = state.sending;
+    } else {
+      sendHint.textContent =
+        "Nomor WA cabang ini belum diatur di Pengaturan cabang.";
+      sendWaBtn.disabled = true;
+    }
+  }
+
+  function setSendResult(text, isError) {
+    sendResultEl.textContent = text;
+    sendResultEl.classList.toggle("error", !!isError);
+  }
+
+  function setReadyBranchOptions(names) {
+    const unique = [];
+    const seen = new Set();
+
+    for (const name of names || []) {
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      unique.push(name);
+    }
+
+    const previous = sendBranchSelect.value;
+
+    sendBranchSelect.innerHTML = "";
+
+    for (const name of unique) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = S.branchShort(name) + " \u00b7 " + name;
+      sendBranchSelect.appendChild(option);
+    }
+
+    if (previous && unique.indexOf(previous) !== -1) {
+      sendBranchSelect.value = previous;
+    }
+
+    const canSend = isBigSeller && unique.length > 0;
+    sendArea.hidden = !canSend;
+
+    if (canSend) {
+      renderSendHint();
+    } else {
+      sendHint.textContent = "";
+      sendWaBtn.disabled = true;
+    }
+  }
+
+  async function onSendWhatsApp() {
+    if (state.sending) return;
+
+    if (!isBigSeller) {
+      setSendResult("Kirim Pesan WA hanya tersedia di halaman BigSeller.", true);
+      return;
+    }
+
+    const branchName = sendBranchSelect.value;
+    if (!branchName) {
+      setSendResult("Pilih cabang ready dulu.", true);
+      return;
+    }
+
+    const phone = S.normalizePhone(selectedBranchPhone());
+    if (!phone) {
+      setSendResult(
+        "Nomor WA cabang " +
+          S.branchShort(branchName) +
+          " belum diatur di Pengaturan cabang.",
+        true
+      );
+      return;
+    }
+
+    const config = state.sendConfig;
+
+    if (!config.apiKey || !config.clientId || !config.baseUrl) {
+      setSendResult(
+        "Lengkapi Base URL, API Key, dan Client ID di Pengaturan Kirim Pesan.",
+        true
+      );
+      return;
+    }
+
+    const messageText = preview.value.trim();
+    if (!messageText) {
+      setSendResult("Pesan kosong. Jalankan Ambil Data PDF dulu.", true);
+      return;
+    }
+
+    if (!state.pdfUrl) {
+      setSendResult("URL PDF belum ada. Klik Ambil Data PDF dulu.", true);
+      return;
+    }
+
+    state.sending = true;
+    sendWaBtn.disabled = true;
+    setSendResult(
+      "Mengirim ke " + S.branchShort(branchName) + " (" + phone + ")...",
+      false
+    );
+
+    try {
+      const response = await sendMessage({
+        action: "sendWhatsApp",
+        baseUrl: config.baseUrl,
+        apiKey: config.apiKey,
+        clientId: config.clientId,
+        to: phone,
+        message: messageText,
+        mediaUrl: state.pdfUrl
+      });
+
+      if (!response || response.ok !== true) {
+        throw new Error(
+          (response && response.error) || "Gagal mengirim pesan."
+        );
+      }
+
+      setSendResult(
+        "Pesan terkirim ke " + S.branchShort(branchName) + ".",
+        false
+      );
+      setStatus("Pesan WA terkirim ke " + S.branchShort(branchName) + ".");
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Gagal mengirim pesan.";
+      setSendResult("Gagal: " + message, true);
+      setStatus("Gagal kirim WA: " + message);
+    } finally {
+      state.sending = false;
+      sendWaBtn.disabled = !selectedBranchPhone();
+    }
+  }
+
   async function onCheckStock() {
     if (state.checking) return;
 
@@ -1360,6 +1768,15 @@
   const emailInput = panel.querySelector("#rw-email");
   const configStatus = panel.querySelector("#rw-config-status");
   const branchGroups = panel.querySelector("#rw-branch-groups");
+  const sendBaseInput = panel.querySelector("#rw-send-base");
+  const sendApiKeyInput = panel.querySelector("#rw-send-api-key");
+  const sendClientIdInput = panel.querySelector("#rw-send-client-id");
+  const sendStatus = panel.querySelector("#rw-send-status");
+  const sendArea = panel.querySelector("#rw-send-area");
+  const sendBranchSelect = panel.querySelector("#rw-send-branch");
+  const sendHint = panel.querySelector("#rw-send-hint");
+  const sendWaBtn = panel.querySelector("#rw-send-wa");
+  const sendResultEl = panel.querySelector("#rw-send-result");
 
   const setStatus = (text) => {
     statusEl.textContent = text;
@@ -1369,6 +1786,7 @@
     try {
       extractBtn.disabled = true;
       copyBtn.disabled = true;
+      state.pdfUrl = "";
 
       let url;
 
@@ -1384,6 +1802,7 @@
 
       setStatus("Download PDF...");
       const buffer = await fetchPdfArrayBuffer(url);
+      state.pdfUrl = url;
 
       setStatus("Baca teks PDF...");
       const text = await extractTextFromPdf(buffer, setStatus);
@@ -1441,7 +1860,12 @@
       if (input.checked) branches.push(input.value);
     }
 
-    state.branchConfig = S.normalizeBranchConfig({ branches: branches });
+    readBranchPhonesFromDom();
+
+    state.branchConfig = S.normalizeBranchConfig({
+      branches: branches,
+      phones: state.branchConfig.phones
+    });
     renderBranchSettings();
     await saveBranchConfig();
 
@@ -1452,8 +1876,18 @@
   phoneInput.addEventListener("input", scheduleStoreConfigSave);
   emailInput.addEventListener("input", scheduleStoreConfigSave);
 
+  sendBaseInput.addEventListener("input", scheduleSendConfigSave);
+  sendApiKeyInput.addEventListener("input", scheduleSendConfigSave);
+  sendClientIdInput.addEventListener("input", scheduleSendConfigSave);
+
+  sendBranchSelect.addEventListener("change", renderSendHint);
+  sendWaBtn.addEventListener("click", onSendWhatsApp);
+
   renderStoreFields(getDefaultStoreConfig());
   storeConfigReady = loadStoreConfig();
+
+  renderSendFields(getDefaultSendConfig());
+  loadSendConfig();
 
   renderBranchSettings();
   loadBranchConfig().then(() => {

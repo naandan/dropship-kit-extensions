@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Dropship Kit - Resi WA",
   "short_name": "Resi WA",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Ambil data resi dari label PDF Shopee dan BigSeller, susun pesan WhatsApp, dan cek stok SKU di cabang JakartaNotebook.",
 
   "permissions": ["activeTab", "storage"],
@@ -10,7 +10,8 @@
   "host_permissions": [
     "https://seller.shopee.co.id/awbprint?*",
     "https://b1.bigseller.pro/*",
-    "https://graphql.jakartanotebook.com/*"
+    "https://graphql.jakartanotebook.com/*",
+    "https://chatline.aeria.my.id/*"
   ],
 
   "background": {

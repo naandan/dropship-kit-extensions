@@ -10,6 +10,7 @@ const GRAPHQL_URL = "https://graphql.jakartanotebook.com/graphql/v3";
 const BATCH_SIZE = 10;
 const REQUEST_TIMEOUT_MS = 15000;
 const MAX_RETRY = 2;
+const SEND_TIMEOUT_MS = 30000;
 
 const S = self.RWStock;
 
@@ -272,6 +273,87 @@ async function handleFetchStock(message) {
   };
 }
 
+async function handleSendWhatsApp(message) {
+  const baseUrl = String(message.baseUrl || "")
+    .trim()
+    .replace(/\/+$/, "");
+  const apiKey = String(message.apiKey || "").trim();
+  const clientId = String(message.clientId || "").trim();
+  const to = String(message.to || "").trim();
+  const text = String(message.message == null ? "" : message.message);
+  const mediaUrl = String(message.mediaUrl || "").trim();
+
+  if (!baseUrl) return { ok: false, error: "Base URL gateway belum diatur." };
+  if (!apiKey) return { ok: false, error: "API key belum diatur." };
+  if (!clientId) return { ok: false, error: "Client ID belum diatur." };
+  if (!to) return { ok: false, error: "Nomor WA cabang belum diatur." };
+  if (!text.trim()) return { ok: false, error: "Pesan kosong." };
+
+  const body = {
+    client_id: clientId,
+    to: to,
+    message: text
+  };
+
+  if (mediaUrl) body.media_url = mediaUrl;
+
+  const controller = new AbortController();
+  const timer = setTimeout(function () {
+    controller.abort();
+  }, SEND_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(baseUrl + "/api/v1/message/send/media/", {
+      method: "POST",
+      headers: {
+        Authorization: apiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+
+    const rawText = await response.text();
+    let parsed = null;
+    try {
+      parsed = rawText ? JSON.parse(rawText) : null;
+    } catch (_) {
+      parsed = null;
+    }
+
+    if (!response.ok) {
+      const detail =
+        (parsed && (parsed.message || parsed.error)) ||
+        (rawText ? rawText.slice(0, 300) : "HTTP " + response.status);
+
+      return {
+        ok: false,
+        status: response.status,
+        error: "Gateway HTTP " + response.status + ": " + detail,
+        body: parsed || rawText
+      };
+    }
+
+    return {
+      ok: true,
+      status: response.status,
+      body: parsed || rawText
+    };
+  } catch (error) {
+    const text =
+      error && error.name === "AbortError"
+        ? "Permintaan ke gateway habis waktu."
+        : error instanceof Error
+        ? error.message
+        : String(error);
+
+    return { ok: false, error: text };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (!message || typeof message !== "object") return false;
 
@@ -289,6 +371,22 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
               : "Gagal mengambil stok dari JakartaNotebook.",
           results: {},
           errors: {}
+        });
+      });
+
+    return true;
+  }
+
+  if (message.action === "sendWhatsApp") {
+    handleSendWhatsApp(message)
+      .then(function (result) {
+        sendResponse(result);
+      })
+      .catch(function (error) {
+        sendResponse({
+          ok: false,
+          error:
+            error instanceof Error ? error.message : "Gagal mengirim pesan."
         });
       });
 

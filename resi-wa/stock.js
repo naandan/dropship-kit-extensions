@@ -156,6 +156,7 @@
 
   /**
    * Pilihan cabang dari pengaturan. Default semua cabang.
+   * Nomor WA per cabang disimpan terpisah (phones), hanya untuk cabang valid.
    */
   function normalizeBranchConfig(value) {
     const source = value && typeof value === "object" ? value : {};
@@ -171,9 +172,35 @@
       return selected.has(normalizeBranchName(name));
     });
 
+    const phones = {};
+    const sourcePhones =
+      source.phones && typeof source.phones === "object" ? source.phones : {};
+
+    for (const name of BRANCH_NAMES) {
+      const raw = sourcePhones[name];
+      if (typeof raw === "string" && raw.trim()) {
+        phones[name] = raw.trim();
+      }
+    }
+
     return {
-      branches: branches.length ? branches : BRANCH_NAMES.slice()
+      branches: branches.length ? branches : BRANCH_NAMES.slice(),
+      phones: phones
     };
+  }
+
+  /**
+   * Normalisasi nomor WA ke format 62... supaya konsisten dengan gateway.
+   */
+  function normalizePhone(value) {
+    const digits = String(value == null ? "" : value).replace(/\D+/g, "");
+
+    if (!digits) return "";
+    if (digits.slice(0, 2) === "62") return digits;
+    if (digits.charAt(0) === "0") return "62" + digits.slice(1);
+    if (digits.charAt(0) === "8") return "62" + digits;
+
+    return digits;
   }
 
   global.RWStock = {
@@ -189,6 +216,7 @@
     branchLabel: branchLabel,
     branchRank: branchRank,
     dedupeBranches: dedupeBranches,
-    normalizeBranchConfig: normalizeBranchConfig
+    normalizeBranchConfig: normalizeBranchConfig,
+    normalizePhone: normalizePhone
   };
 })(globalThis);

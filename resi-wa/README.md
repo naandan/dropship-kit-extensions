@@ -7,6 +7,7 @@ Ambil data resi dari PDF label Shopee & BigSeller, susun pesan WhatsApp siap sal
 - Shopee Seller: `https://seller.shopee.co.id/awbprint?*`
 - BigSeller Label: `https://b1.bigseller.pro/*`
 - JakartaNotebook GraphQL: `https://graphql.jakartanotebook.com/*`
+- Gateway WhatsApp (produksi): `https://chatline.aeria.my.id/*`
 
 ## Cara Pakai
 
@@ -33,18 +34,29 @@ Aturan qty:
 - SKU yang sama dijumlahkan qty-nya.
 - Resi dengan lebih dari 1 SKU hanya menampilkan cabang yang memenuhi qty semua SKU sekaligus.
 
+## Kirim Pesan WA
+
+Khusus **BigSeller** (URL PDF-nya publik sehingga bisa dilampirkan sebagai media):
+
+1. Isi `Pengaturan Kirim Pesan`: **Base URL Gateway** (default `https://chatline.aeria.my.id`), **API Key**, dan **Client ID**. API key & client ID dipakai global untuk semua cabang.
+2. Isi **No. WA** tiap cabang di `Pengaturan cabang` (nomor tujuan yang menerima pesan resi).
+3. Setelah `Cek Stok`, pilih cabang yang ready pada dropdown **Kirim ke cabang ready**, lalu klik `Kirim Pesan WA`.
+4. Pesan yang dikirim adalah isi kotak preview saat tombol diklik, dan `media_url` memakai URL PDF yang sedang dibuka saat `Ambil Data PDF`.
+
+Nomor otomatis dinormalisasi ke format `62...`. Di Shopee tombol kirim dinonaktifkan karena URL PDF berupa `blob:` lokal yang tidak bisa diakses server gateway.
+
 ## Pengaturan Cabang
 
-Buka `Pengaturan cabang` di panel untuk memilih cabang JakartaNotebook yang dipakai saat cek stok (16 cabang: Gudang Online, Toko Jaknot, Pick N Go). Default semua cabang terpilih. Pilihan disimpan di `chrome.storage.local`, jadi tetap ada setelah refresh.
+Buka `Pengaturan cabang` di panel untuk memilih cabang JakartaNotebook yang dipakai saat cek stok (16 cabang: Gudang Online, Toko Jaknot, Pick N Go) sekaligus mengisi **No. WA** tiap cabang untuk kirim pesan. Default semua cabang terpilih. Pilihan dan nomor disimpan di `chrome.storage.local`, jadi tetap ada setelah refresh.
 
 ## File Penting
 
-- `manifest.json`: target Shopee/BigSeller, izin `storage`, host JakartaNotebook, background service worker, dan resource PDF worker.
-- `content.js`: panel halaman, deteksi platform, pembacaan PDF, preview, salin, tombol Cek Stok, dan pengaturan cabang.
+- `manifest.json`: target Shopee/BigSeller, izin `storage`, host JakartaNotebook & gateway WhatsApp, background service worker, dan resource PDF worker.
+- `content.js`: panel halaman, deteksi platform, pembacaan PDF, preview, salin, Cek Stok, kirim pesan WA, dan pengaturan toko/cabang/kirim.
 - `parser.js`: parsing teks PDF (termasuk multi-SKU dan qty) dan format pesan WhatsApp.
-- `stock.js`: daftar cabang JakartaNotebook dan logika ketersediaan stok per qty.
-- `background.js`: request GraphQL JakartaNotebook (batch, timeout, retry) supaya bebas CORS.
-- `config.js`: nilai default awal pengaturan toko dan path worker PDF.
+- `stock.js`: daftar cabang JakartaNotebook, logika ketersediaan stok per qty, dan normalisasi nomor WA.
+- `background.js`: request GraphQL JakartaNotebook (batch, timeout, retry) dan pengiriman pesan ke gateway WhatsApp supaya bebas CORS.
+- `config.js`: nilai default awal pengaturan toko, kirim pesan, dan path worker PDF.
 - `fonts/poppins-*.woff2`: font Poppins 400–700 untuk tampilan panel.
 - `libs/pdf.min.js`: library PDF.js.
 - `libs/pdf.worker.min.js`: worker PDF.js.
@@ -65,3 +77,5 @@ Nilai default ada di `config.js`, tapi bisa diedit langsung dari panel **Pengatu
 - **Email** — selalu dipakai di pesan.
 
 Perubahan tersimpan otomatis di `chrome.storage.local`, jadi tetap ada setelah refresh dan berlaku untuk pengambilan PDF berikutnya. Kalau preview sudah diedit manual, perubahan pengaturan tidak menimpa preview tersebut.
+
+Pengaturan **Kirim Pesan** (`Base URL Gateway`, `API Key`, `Client ID`) juga tersimpan otomatis di `chrome.storage.local` dengan kunci terpisah. Nomor WA cabang disimpan bersama pilihan cabang.

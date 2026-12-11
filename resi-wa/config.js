@@ -4,5 +4,8 @@ window.RESI_WA_CONFIG = {
   defaultStoreName: "Fynzy Store",
   defaultPhone: "081294935806",
   defaultEmail: "cucupsupriatna018@gmail.com",
+  defaultSendBaseUrl: "https://chatline.aeria.my.id",
+  defaultSendApiKey: "",
+  defaultSendClientId: "",
   pdfWorkerPath: chrome.runtime.getURL("libs/pdf.worker.min.js")
 };
