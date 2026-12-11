@@ -12,7 +12,6 @@
   const state = {
     lastText: "",
     lastMessage: "",
-    lastLayout: null,
     parsed: null,
     previewDirty: false,
     storeConfig: getDefaultStoreConfig(),
@@ -69,12 +68,8 @@
         <summary>Pengaturan cabang</summary>
         <div class="rw-branch-groups" id="rw-branch-groups"></div>
       </details>
-      <details id="rw-raw-box">
+      <details>
         <summary>Raw PDF Text</summary>
-        <div class="rw-raw-tools">
-          <button class="rw-btn rw-btn-sm" id="rw-copy-layout" disabled>Copy Layout JSON</button>
-        </div>
-        <div class="rw-parse-info" id="rw-parse-info">Belum ada hasil parse.</div>
         <textarea id="rw-raw"></textarea>
       </details>
     `;
@@ -185,30 +180,6 @@
       #resi-wa-panel details textarea {
         min-height: 90px;
         margin-top: 6px;
-      }
-
-      #resi-wa-panel .rw-raw-tools {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 6px;
-      }
-
-      #resi-wa-panel .rw-parse-info {
-        margin-top: 6px;
-        padding: 6px 8px;
-        border: 1px solid #e5e7eb;
-        border-radius: 6px;
-        background: #f9fafb;
-        color: #4b5563;
-        font-size: 11px;
-        line-height: 1.45;
-        white-space: pre-wrap;
-      }
-
-      #resi-wa-panel .rw-parse-info.warn {
-        background: #fffbeb;
-        border-color: #fde68a;
-        color: #92400e;
       }
 
       #resi-wa-panel .rw-field {
@@ -478,21 +449,18 @@
 
     const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     const pages = [];
-    const layoutPages = [];
 
     for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
       setStatus(`Extract PDF halaman ${pageNo}/${pdf.numPages}...`);
 
       const page = await pdf.getPage(pageNo);
-      const viewport = page.getViewport({ scale: 1 });
       const content = await page.getTextContent();
 
       const items = content.items
         .map(item => ({
           str: String(item.str || "").trim(),
           x: item.transform[4],
-          y: item.transform[5],
-          width: item.width || 0
+          y: item.transform[5]
         }))
         .filter(item => item.str);
 
@@ -511,10 +479,12 @@
           current.push(item);
           if (currentY === null) currentY = item.y;
         } else {
-          lines.push({
-            y: currentY,
-            items: current.sort((a, b) => a.x - b.x)
-          });
+          lines.push(
+            current
+              .sort((a, b) => a.x - b.x)
+              .map(i => i.str)
+              .join(" ")
+          );
 
           current = [item];
           currentY = item.y;
@@ -522,29 +492,18 @@
       }
 
       if (current.length) {
-        lines.push({
-          y: currentY,
-          items: current.sort((a, b) => a.x - b.x)
-        });
+        lines.push(
+          current
+            .sort((a, b) => a.x - b.x)
+            .map(i => i.str)
+            .join(" ")
+        );
       }
 
-      pages.push(
-        lines
-          .map(line => line.items.map(i => i.str).join(" "))
-          .join("\n")
-      );
-
-      layoutPages.push({
-        width: viewport.width,
-        height: viewport.height,
-        lines: lines
-      });
+      pages.push(lines.join("\n"));
     }
 
-    return {
-      text: pages.join("\n\n--- PAGE ---\n\n"),
-      layout: { pages: layoutPages }
-    };
+    return pages.join("\n\n--- PAGE ---\n\n");
   }
 
   async function copyText(text) {
@@ -601,40 +560,6 @@
     } catch (_) {
       return new Date(timestamp).toLocaleString();
     }
-  }
-
-  function renderParseInfo(parsed) {
-    const meta = parsed && parsed.meta;
-
-    if (!meta) {
-      parseInfo.textContent = "Parser teks (layout PDF tidak tersedia).";
-      parseInfo.classList.remove("warn");
-      return;
-    }
-
-    const parts = [
-      "Sumber: " + (meta.source === "layout" ? "layout PDF" : "teks")
-    ];
-
-    if (meta.template) parts.push("Template: " + meta.template);
-    if (meta.addressSource) {
-      parts.push(
-        "Alamat: " + (meta.addressSource === "layout" ? "layout" : "teks")
-      );
-    }
-    if (meta.expectedQty != null) parts.push("Qty Total: " + meta.expectedQty);
-
-    parts.push("Qty terbaca: " + meta.parsedQty);
-
-    if (meta.warnings && meta.warnings.length) {
-      parts.push("Peringatan: " + meta.warnings.join(" "));
-    }
-
-    parseInfo.textContent = parts.join(" \u00b7 ");
-    parseInfo.classList.toggle(
-      "warn",
-      !!(meta.warnings && meta.warnings.length)
-    );
   }
 
   /* ------------------------------------------------------------------ */
@@ -1428,9 +1353,6 @@
   const statusEl = panel.querySelector("#rw-status");
   const preview = panel.querySelector("#rw-preview");
   const raw = panel.querySelector("#rw-raw");
-  const rawBox = panel.querySelector("#rw-raw-box");
-  const copyLayoutBtn = panel.querySelector("#rw-copy-layout");
-  const parseInfo = panel.querySelector("#rw-parse-info");
   const stockBox = panel.querySelector("#rw-stock-box");
   const stockResult = panel.querySelector("#rw-stock-result");
   const storeNameInput = panel.querySelector("#rw-store-name");
@@ -1447,10 +1369,6 @@
     try {
       extractBtn.disabled = true;
       copyBtn.disabled = true;
-      state.lastLayout = null;
-      copyLayoutBtn.disabled = true;
-      parseInfo.textContent = "Membaca PDF...";
-      parseInfo.classList.remove("warn");
 
       let url;
 
@@ -1468,24 +1386,14 @@
       const buffer = await fetchPdfArrayBuffer(url);
 
       setStatus("Baca teks PDF...");
-      const extracted = await extractTextFromPdf(buffer, setStatus);
-      const text = typeof extracted === "string" ? extracted : extracted.text;
-      const layout = typeof extracted === "string" ? null : extracted.layout;
+      const text = await extractTextFromPdf(buffer, setStatus);
 
       state.lastText = text;
-      state.lastLayout = layout;
       raw.value = text;
-      copyLayoutBtn.disabled = !layout;
 
       if (storeConfigReady) await storeConfigReady;
 
-      const parsed =
-        layout && window.ResiParser.parseResiDocument
-          ? window.ResiParser.parseResiDocument({ text: text, layout: layout })
-          : window.ResiParser.parseResiText(text);
-
-      renderParseInfo(parsed);
-
+      const parsed = window.ResiParser.parseResiText(text);
       const msg = window.ResiParser.formatWhatsApp(parsed);
 
       state.parsed = parsed;
@@ -1495,19 +1403,9 @@
 
       copyBtn.disabled = false;
 
-      const warnings = parsed.meta && parsed.meta.warnings;
-      if (warnings && warnings.length) {
-        rawBox.open = true;
-      }
-      setStatus(
-        warnings && warnings.length
-          ? "Selesai, tapi ada peringatan parse. Cek bagian Raw PDF Text."
-          : "Selesai. Cek hasil, lalu klik Cek Stok bila perlu."
-      );
+      setStatus("Selesai. Cek hasil, lalu klik Cek Stok bila perlu.");
     } catch (err) {
       console.error(err);
-      parseInfo.textContent = "Gagal memproses PDF.";
-      parseInfo.classList.add("warn");
       setStatus("Error: " + err.message);
     } finally {
       extractBtn.disabled = false;
@@ -1523,12 +1421,6 @@
   copyBtn.addEventListener("click", async () => {
     await copyText(preview.value);
     setStatus("Pesan tersalin.");
-  });
-
-  copyLayoutBtn.addEventListener("click", async () => {
-    if (!state.lastLayout) return;
-    await copyText(JSON.stringify(state.lastLayout, null, 2));
-    setStatus("Layout JSON tersalin.");
   });
 
   checkBtn.addEventListener("click", onCheckStock);

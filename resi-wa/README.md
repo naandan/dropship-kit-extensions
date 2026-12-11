@@ -16,15 +16,6 @@ Ambil data resi dari PDF label Shopee & BigSeller, susun pesan WhatsApp siap sal
 4. Cek pesan yang muncul di preview.
 5. Klik `Salin Pesan` bila hanya butuh pesan WhatsApp.
 
-## Akurasi Parser
-
-- Parser membaca **posisi kolom PDF**, bukan cuma teks rata. SKU diambil dari kolom `Seller SKU`/`SKU` dan qty dari kolom `Qty`, jadi nama produk tidak lagi terbaca sebagai SKU.
-- SKU yang diterima hanya yang panjangnya **7–9 karakter** dan mengandung huruf + angka.
-- Alamat penerima diambil dari area `Penerima`/`Kepada`; alamat pengirim yang ada di kolom sebelah tidak ikut masuk.
-- Hasil parse divalidasi terhadap `Qty Total`. Kalau jumlah qty tidak cocok atau ada baris qty tanpa SKU, peringatan muncul di bagian **Raw PDF Text**.
-- Kalau layout tidak dikenali, parser otomatis memakai parser teks lama sebagai cadangan.
-- Tombol **Copy Layout JSON** di bagian Raw PDF Text menyalin data posisi teks PDF untuk debugging kalau ada label yang hasilnya masih salah.
-
 ## Cek Stok JakartaNotebook
 
 1. Setelah `Ambil Data PDF`, klik `Cek Stok`.
@@ -49,8 +40,8 @@ Buka `Pengaturan cabang` di panel untuk memilih cabang JakartaNotebook yang dipa
 ## File Penting
 
 - `manifest.json`: target Shopee/BigSeller, izin `storage`, host JakartaNotebook, background service worker, dan resource PDF worker.
-- `content.js`: panel halaman, deteksi platform, pembacaan PDF beserta layout, preview, salin, tombol Cek Stok, dan pengaturan cabang.
-- `parser.js`: parsing teks/layout PDF (kolom SKU, qty, alamat, validasi `Qty Total`) dan format pesan WhatsApp.
+- `content.js`: panel halaman, deteksi platform, pembacaan PDF, preview, salin, tombol Cek Stok, dan pengaturan cabang.
+- `parser.js`: parsing teks PDF (termasuk multi-SKU dan qty) dan format pesan WhatsApp.
 - `stock.js`: daftar cabang JakartaNotebook dan logika ketersediaan stok per qty.
 - `background.js`: request GraphQL JakartaNotebook (batch, timeout, retry) supaya bebas CORS.
 - `config.js`: nilai default awal pengaturan toko dan path worker PDF.
