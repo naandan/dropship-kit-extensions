@@ -1,0 +1,97 @@
+{
+  "manifest_version": 3,
+  "name": "Jakmall Kit by Dropship Kit",
+  "short_name": "JKM Kit",
+  "version": "2.0.2",
+  "description": "Salin pesanan dan SKU, serta cek stok JakartaNotebook di halaman Kelola Pesanan Jakmall.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://graphql.jakartanotebook.com/*"
+  ],
+  "action": {
+    "default_title": "Jakmall Kit by Dropship Kit",
+    "default_popup": "features/stock-checker/popup.html"
+  },
+  "background": {
+    "service_worker": "features/stock-checker/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.jakmall.com/mitra/purchase-history*",
+        "https://jakmall.com/mitra/purchase-history*"
+      ],
+      "exclude_matches": [
+        "https://www.jakmall.com/mitra/purchase-history/payment*",
+        "https://jakmall.com/mitra/purchase-history/payment*"
+      ],
+      "js": [
+        "features/order-copier/content.js"
+      ],
+      "css": [
+        "features/order-copier/style.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.jakmall.com/mitra/purchase-history*",
+        "https://jakmall.com/mitra/purchase-history*"
+      ],
+      "js": [
+        "features/sku-copy/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.jakmall.com/mitra/purchase-history*",
+        "https://jakmall.com/mitra/purchase-history*"
+      ],
+      "exclude_matches": [
+        "https://www.jakmall.com/mitra/purchase-history/payment*",
+        "https://jakmall.com/mitra/purchase-history/payment*"
+      ],
+      "js": [
+        "shared/jaknot-stock.js",
+        "features/stock-checker/stock.js",
+        "features/stock-checker/content.js"
+      ],
+      "css": [
+        "features/stock-checker/style.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.jakmall.com/mitra/purchase-history*",
+        "https://jakmall.com/mitra/purchase-history*"
+      ],
+      "css": [
+        "shared/poppins-font.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "features/stock-checker/fonts/*.woff2",
+        "shared/fonts/*.woff2"
+      ],
+      "matches": [
+        "https://www.jakmall.com/*",
+        "https://jakmall.com/*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "Shopee Kit by Dropship Kit",
+  "short_name": "SP Kit",
+  "version": "2.0.2",
+  "description": "Copy variasi, edit harga stok SKU massal, dan ambil SKU di Shopee Seller.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://seller.shopee.co.id/portal/product/*",
+    "https://seller.shopee.co.id/portal/product/list/live/all*",
+    "https://www.jakmall.com/mitra/store-profiles/manage/sku*"
+  ],
+  "action": {
+    "default_title": "Shopee Kit by Dropship Kit",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://seller.shopee.co.id/portal/product/*"
+      ],
+      "js": [
+        "features/variant-copier/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://seller.shopee.co.id/portal/product/*"
+      ],
+      "js": [
+        "features/variation-editor/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://seller.shopee.co.id/portal/product/*"
+      ],
+      "css": [
+        "shared/poppins-font.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "shared/fonts/*.woff2"
+      ],
+      "matches": [
+        "https://seller.shopee.co.id/*"
+      ]
+    }
+  ]
+}

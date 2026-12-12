@@ -4,7 +4,7 @@
  * Request dilakukan di sini (bukan di content script) supaya terbebas dari
  * CORS halaman Shopee/BigSeller. Izin host ada di manifest.
  */
-importScripts("stock.js");
+importScripts("shared/jaknot-stock.js", "stock.js");
 
 const GRAPHQL_URL = "https://graphql.jakartanotebook.com/graphql/v3";
 const BATCH_SIZE = 10;

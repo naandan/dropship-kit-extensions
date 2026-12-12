@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "BigSeller Inventory by Dropship Kit",
+  "short_name": "BS Stock",
+  "version": "2.0.2",
+  "description": "Isi stok masuk dari JakartaNotebook dan salin stok keluar di halaman inventory BigSeller.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://graphql.jakartanotebook.com/*"
+  ],
+  "action": {
+    "default_title": "BigSeller Inventory by Dropship Kit",
+    "default_popup": "features/jaknot-stock/popup.html"
+  },
+  "background": {
+    "service_worker": "features/jaknot-stock/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bigseller.com/web/inventory/inout/list/add/page.htm*"
+      ],
+      "js": [
+        "shared/jaknot-stock.js",
+        "features/jaknot-stock/stock.js",
+        "features/jaknot-stock/content.js"
+      ],
+      "css": [
+        "features/jaknot-stock/style.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.bigseller.com/web/inventory/inout/list/add/page.htm*",
+        "https://www.bigseller.com/web/inventory/sync/rule/addEditPage.htm*"
+      ],
+      "js": [
+        "features/stock-helper/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.bigseller.com/web/inventory/*"
+      ],
+      "css": [
+        "shared/poppins-font.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "shared/fonts/*.woff2"
+      ],
+      "matches": [
+        "https://www.bigseller.com/*"
+      ]
+    }
+  ]
+}

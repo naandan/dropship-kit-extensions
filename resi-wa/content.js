@@ -1,3 +1,5 @@
+/* Dropship Kit: fitur dibungkus agar tidak bentrok dengan fitur lain. */
+(function () {
 (function () {
   if (window.__resiWaInjected) return;
   window.__resiWaInjected = true;
@@ -331,7 +333,7 @@
       }
 
       #resi-wa-panel .rw-stock-sku-name {
-        font-family: Consolas, monospace;
+        font-family: "Poppins", Consolas, monospace;
         font-weight: 700;
       }
 
@@ -1894,4 +1896,6 @@
     renderBranchSettings();
     if (state.stockCheckedAt) renderStock();
   });
+})();
+
 })();

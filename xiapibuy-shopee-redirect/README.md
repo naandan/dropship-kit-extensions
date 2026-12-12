@@ -1,4 +1,4 @@
-# Dropship Kit - Xiapibuy Redirect
+# Xiapibuy Redirect by Dropship Kit
 
 Redirect otomatis link `id.xiapibuy.com` ke `shopee.co.id`.
 

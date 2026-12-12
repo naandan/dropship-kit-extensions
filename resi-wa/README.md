@@ -1,4 +1,4 @@
-# Dropship Kit - Resi WA
+# Resi WA by Dropship Kit
 
 Ambil data resi dari PDF label Shopee & BigSeller, susun pesan WhatsApp siap salin, lalu cek stok SKU pesanan di cabang JakartaNotebook.
 

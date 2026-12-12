@@ -1,0 +1,90 @@
+{
+  "manifest_version": 3,
+  "name": "BigSeller Listing by Dropship Kit",
+  "short_name": "BS Listing",
+  "version": "2.0.2",
+  "description": "Kelola variasi, harga, judul, dan link gambar produk di halaman listing BigSeller.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "clipboardWrite",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.bigseller.com/web/listing/*",
+    "https://graphql.jakartanotebook.com/*"
+  ],
+  "action": {
+    "default_title": "BigSeller Listing by Dropship Kit",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "features/price-updater/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bigseller.com/web/listing/shopee/active/edit/*",
+        "https://www.bigseller.com/web/listing/shopee/edit/*",
+        "https://www.bigseller.com/web/listing/tiktok/edit/*"
+      ],
+      "js": [
+        "features/price-updater/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.bigseller.com/web/listing/shopee/active/edit/*",
+        "https://www.bigseller.com/web/listing/tiktok/edit/*"
+      ],
+      "js": [
+        "features/variant-copier/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.bigseller.com/web/listing/shopee/active/edit/*"
+      ],
+      "js": [
+        "features/image-copy/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.bigseller.com/web/listing/*"
+      ],
+      "js": [
+        "features/title-editor/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.bigseller.com/web/listing/*"
+      ],
+      "css": [
+        "shared/poppins-font.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "shared/fonts/*.woff2"
+      ],
+      "matches": [
+        "https://www.bigseller.com/*"
+      ]
+    }
+  ]
+}

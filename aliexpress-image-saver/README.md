@@ -1,4 +1,4 @@
-# Dropship Kit - AliExpress Image Saver
+# AliExpress Image Saver by Dropship Kit
 
 Preview dan simpan gambar produk AliExpress dari halaman produk.
 

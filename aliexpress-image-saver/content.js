@@ -1,3 +1,5 @@
+/* Dropship Kit: fitur dibungkus agar tidak bentrok dengan fitur lain. */
+(function () {
 if (!window.__AE_IMG_EXT__) {
   window.__AE_IMG_EXT__ = true;
 
@@ -46,3 +48,5 @@ if (!window.__AE_IMG_EXT__) {
     overlay.classList.remove("show");
   };
 }
+
+})();

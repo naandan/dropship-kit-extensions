@@ -1,84 +1,175 @@
 # Dropship Kit Extensions
 
-Satu repo untuk kumpulan Chrome extension kecil yang membantu pekerjaan dropship di Shopee, Jakmall, JakartaNotebook, BigSeller, AliExpress, dan link Xiapibuy.
+Kumpulan Chrome extension untuk pekerjaan dropship di Shopee, Jakmall,
+JakartaNotebook, BigSeller, AliExpress, dan link Xiapibuy.
+
+Setiap folder extension di root repo **langsung siap di-load**. Tidak ada
+langkah build, tidak ada `dist/`, dan tidak ada dependency saat install.
 
 ## Struktur Repo
 
-Setiap folder memakai format:
+```
+shopee-kit/                  extension final, langsung load
+bigseller-listing/           extension final, langsung load
+bigseller-inventory/         extension final, langsung load
+jaknot-kit/                  extension final, langsung load
+jakmall-kit/                 extension final, langsung load
+resi-wa/                     extension final, langsung load
+aliexpress-image-saver/      extension final, langsung load
+xiapibuy-shopee-redirect/    extension final, langsung load
+scripts/                     alat maintenance (tidak dipakai saat load)
+  shared/                    sumber kanonik modul stok & harga
+  sync-shared.mjs
+  wrap-features.mjs
+  check.mjs
+  test-stock.mjs
+  make-icons.ps1
+```
 
-`platform-fungsi-utama`
+Empat extension menyimpan salinan modul shared di dalam foldernya sendiri:
 
-Tujuannya supaya jelas extension berjalan di mana dan fungsinya apa.
+- `bigseller-inventory/shared/jaknot-stock.js`
+- `jakmall-kit/shared/jaknot-stock.js`
+- `resi-wa/shared/jaknot-stock.js`
+- `jaknot-kit/shared/price-rule.js`
 
-| Folder | Nama Extension | short_name | Platform | Fungsi |
+Salinan itu ikut ter-zip saat upload, jadi extension tetap mandiri.
+
+## Cara Install
+
+1. Buka `chrome://extensions`.
+2. Aktifkan `Developer mode`.
+3. Klik `Load unpacked`.
+4. Pilih salah satu folder extension di root repo, misalnya
+   `D:\extensions\dropship-kit-extensions\bigseller-listing`.
+5. Ulangi untuk extension lain yang dibutuhkan.
+
+Kalau sebelumnya sudah pernah load dari folder lama, hapus entry lamanya dulu
+supaya panel tidak dobel.
+
+## Daftar Extension
+
+| Folder | Nama | short_name | Platform | Fungsi |
 | --- | --- | --- | --- | --- |
-| `aliexpress-image-saver` | Dropship Kit - AliExpress Image Saver | AE Image | AliExpress | Preview dan simpan gambar produk. |
-| `bigseller-image-copy` | Dropship Kit - BigSeller Image Copy | BS Image | BigSeller | Salin link gambar variasi produk. |
-| `bigseller-jaknot-stock` | Dropship Kit - BigSeller JakartaNotebook Stock Filler | BS JN Stock | BigSeller & JakartaNotebook | Isi qty stok masuk dari stok cabang JakartaNotebook. |
-| `bigseller-price-updater` | Dropship Kit - BigSeller Price Updater | BS Price | BigSeller & JakartaNotebook | Update harga variasi dari harga JakartaNotebook. |
-| `bigseller-stock-helper` | Dropship Kit - BigSeller Stock Helper | BS Stock | BigSeller | Salin stok tersedia ke input dan checklist produk. |
-| `bigseller-title-editor` | Dropship Kit - BigSeller Title Editor | BS Title | BigSeller | Salin dan terapkan judul produk secara massal. |
-| `bigseller-variant-copier` | Dropship Kit - BigSeller Variant Copier | BS Variant | BigSeller | Salin dan tempel data variasi Shopee/TikTok. |
-| `jakartanotebook-spec-copy` | Dropship Kit - JakartaNotebook Spec Copy | JN Spec | JakartaNotebook | Salin spesifikasi produk. |
-| `jakartanotebook-variant-collector` | Dropship Kit - JakartaNotebook Variant Collector | JN Variant | JakartaNotebook & BigSeller | Kumpulkan data produk lalu tempel ke BigSeller. |
-| `jakmall-order-copier` | Dropship Kit - Jakmall Order Copier | JKM Order | Jakmall | Pilih dan salin nomor pesanan marketplace. |
-| `jakmall-sku-copy` | Dropship Kit - Jakmall SKU Copy | JKM SKU | Jakmall | Salin semua SKU di popup detail produk. |
-| `jakmall-stock-checker` | Dropship Kit - Jakmall Stock Checker | JKM Stock | Jakmall | Cek stok SKU pesanan di JakartaNotebook. |
-| `resi-wa` | Dropship Kit - Resi WA | Resi WA | Shopee & BigSeller | Ambil data label PDF dan susun pesan WhatsApp. |
-| `shopee-jakmall-sku-extractor` | Dropship Kit - Shopee Jakmall SKU Extractor | SKU Extract | Shopee & Jakmall | Ambil SKU dari halaman aktif sebagai teks atau array. |
-| `shopee-variant-copier` | Dropship Kit - Shopee Variant Copier | SP Variant | Shopee Seller | Copy data variasi antar halaman edit produk. |
-| `shopee-variation-editor` | Dropship Kit - Shopee Variation Editor | SP Variation | Shopee Seller | Edit harga, stok, dan SKU variasi massal. |
-| `xiapibuy-shopee-redirect` | Dropship Kit - Xiapibuy Redirect | X2Shopee | Xiapibuy/Shopee | Redirect link Xiapibuy ke Shopee. |
+| `shopee-kit` | Shopee Kit by Dropship Kit | SP Kit | Shopee Seller | Variasi, bulk edit, SKU extractor. |
+| `bigseller-listing` | BigSeller Listing by Dropship Kit | BS Listing | BigSeller | Harga, judul, variasi, link gambar. |
+| `bigseller-inventory` | BigSeller Inventory by Dropship Kit | BS Stock | BigSeller | Stok masuk JN dan stok keluar. |
+| `jaknot-kit` | JakartaNotebook Kit by Dropship Kit | JN Kit | JakartaNotebook & BigSeller | Spec copy dan variant collector. |
+| `jakmall-kit` | Jakmall Kit by Dropship Kit | JKM Kit | Jakmall | Order copier, SKU copy, stock checker. |
+| `resi-wa` | Resi WA by Dropship Kit | Resi WA | Shopee & BigSeller | PDF resi, pesan WhatsApp, cek stok. |
+| `aliexpress-image-saver` | AliExpress Image Saver by Dropship Kit | AE Image | AliExpress | Preview dan simpan gambar. |
+| `xiapibuy-shopee-redirect` | Xiapibuy Redirect by Dropship Kit | X2Shopee | Xiapibuy/Shopee | Redirect link ke Shopee. |
+
+### Isi tiap kit
+
+| Kit | Fitur |
+| --- | --- |
+| `shopee-kit` | Tab Variasi (variation editor), tab SKU (SKU extractor), panel variant copier. |
+| `bigseller-listing` | Tab Harga (price updater), tab Judul (title editor), panel variant copier, tombol salin link gambar. |
+| `bigseller-inventory` | Isi stok masuk dari JakartaNotebook dan salin stok keluar. |
+| `jaknot-kit` | Add to Collector, Copy Spec, dan panel tempel di BigSeller. |
+| `jakmall-kit` | Salin pesanan, salin SKU, cek stok dan penanda cabang. |
+
+## Peta Migrasi
+
+| Extension lama | Sekarang |
+| --- | --- |
+| `shopee-variation-editor` | `shopee-kit` tab Variasi |
+| `shopee-variant-copier` | `shopee-kit` panel halaman |
+| `shopee-jakmall-sku-extractor` | `shopee-kit` tab SKU |
+| `bigseller-price-updater` | `bigseller-listing` tab Harga |
+| `bigseller-title-editor` | `bigseller-listing` tab Judul |
+| `bigseller-variant-copier` | `bigseller-listing` panel halaman |
+| `bigseller-image-copy` | `bigseller-listing` panel halaman |
+| `bigseller-jaknot-stock` | `bigseller-inventory` |
+| `bigseller-stock-helper` | `bigseller-inventory` |
+| `jakartanotebook-variant-collector` | `jaknot-kit` |
+| `jakartanotebook-spec-copy` | `jaknot-kit` |
+| `jakmall-order-copier` | `jakmall-kit` |
+| `jakmall-sku-copy` | `jakmall-kit` |
+| `jakmall-stock-checker` | `jakmall-kit` |
+
+> ID extension berubah setelah penggabungan, jadi data di
+> `chrome.storage.local` (koleksi produk JN, penanda cabang, pengaturan) tidak
+> ikut terbawa. Konfigurasi perlu diisi ulang.
+
+## Modul Shared
+
+| File | Isi |
+| --- | --- |
+| `scripts/shared/jaknot-stock.js` | 16 cabang JN, normalisasi SKU/cabang/nomor WA, parsing `Sisa N` dan SKU bundle, evaluasi status/qty. Mengekspos `JNStock`. |
+| `scripts/shared/price-rule.js` | Aturan harga bertingkat (Kali/Tambah + pembulatan). Mengekspos `JknPriceRule`. |
+
+`bigseller-inventory`, `jakmall-kit`, dan `resi-wa` memakai shim kecil
+(`stock.js`) yang memetakan `JNStock` ke nama global lama (`BSJNStock`,
+`JKMStock`, `RWStock`). Kode fitur tidak perlu diubah dan daftar cabang hanya
+ada di satu sumber.
+
+Kalau mengubah modul shared, jalankan:
+
+```powershell
+node scripts/sync-shared.mjs
+```
+
+Itu menyalin ulang ke empat extension pemakai. Tidak perlu build untuk load.
+
+Font Poppins tidak lewat script sync: file `.woff2` disalin langsung ke
+`<extension>/shared/fonts/` agar tiap extension tetap mandiri. Extension yang
+punya UI wajib punya `poppins-font.css`, `poppins-ui.css`, dan 4 file font
+tersebut; `check.mjs` akan gagal kalau ada yang hilang.
+
+## Alat Maintenance (opsional)
+
+Node hanya dipakai untuk perawatan, bukan untuk install atau upload.
+
+```powershell
+node scripts/sync-shared.mjs     # salin shared ke extension pemakai
+node scripts/wrap-features.mjs   # bungkus content script baru dengan IIFE
+node scripts/check.mjs           # validasi manifest, path, ikon, hash shared
+node scripts/test-stock.mjs      # smoke test stok dan aturan harga
+powershell -ExecutionPolicy Bypass -File scripts/make-icons.ps1
+```
+
+Atau lewat npm:
+
+```powershell
+npm run sync
+npm run check
+npm test
+npm run icons
+```
 
 ## Halaman Target
 
 | Extension | Berjalan di |
 | --- | --- |
-| `aliexpress-image-saver` | Semua halaman AliExpress (`*://*.aliexpress.com/*`); gambar diambil dari `ae-pic-a1.aliexpress-media.com`. |
-| `bigseller-image-copy` | `https://www.bigseller.com/web/listing/shopee/active/edit/*` |
-| `bigseller-jaknot-stock` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=in*` |
-| `bigseller-price-updater` | `https://www.bigseller.com/web/listing/shopee/active/edit/*`, `.../shopee/edit/*`, `.../tiktok/edit/*` |
-| `bigseller-stock-helper` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm?inoutType=out*` dan `.../inventory/sync/rule/addEditPage.htm*` |
-| `bigseller-title-editor` | `https://www.bigseller.com/web/listing/*` |
-| `bigseller-variant-copier` | `https://www.bigseller.com/web/listing/shopee/active/edit/*` dan `https://www.bigseller.com/web/listing/tiktok/edit/*` |
-| `jakartanotebook-spec-copy` | `https://www.jakartanotebook.com/*` |
-| `jakartanotebook-variant-collector` | `https://www.jakartanotebook.com/*` dan halaman listing Shopee BigSeller (`active/edit`, `add.htm`, `edit`). |
-| `jakmall-order-copier` | `https://www.jakmall.com/mitra/purchase-history*` (kecuali halaman `payment`). |
-| `jakmall-sku-copy` | `https://www.jakmall.com/mitra/purchase-history*` dan `https://jakmall.com/mitra/purchase-history*` |
-| `jakmall-stock-checker` | `https://www.jakmall.com/mitra/purchase-history*` dan `https://jakmall.com/mitra/purchase-history*` (kecuali halaman `payment`) |
-| `resi-wa` | `https://seller.shopee.co.id/awbprint?*` dan `https://b1.bigseller.pro/*` |
-| `shopee-jakmall-sku-extractor` | `https://seller.shopee.co.id/portal/product/list/live/all*` dan `https://www.jakmall.com/mitra/store-profiles/manage/sku*` |
-| `shopee-variant-copier` | `https://seller.shopee.co.id/portal/product/*` |
-| `shopee-variation-editor` | `https://seller.shopee.co.id/portal/product/*` |
-| `xiapibuy-shopee-redirect` | Link `https://id.xiapibuy.com/...` |
-
-## Catatan Repo
-
-- Semua `.git` di folder tool sudah dihapus. Repo cukup dikelola dari root `D:\extensions\dropship-kit-extensions`.
-- Folder `refiner-ex` sudah dihapus karena fiturnya akan digabung ke aplikasi web.
-- Folder `icons` sudah dihapus. Chrome akan memakai ikon default extension.
-- Folder `bigseller-resi-wa` kosong dan sudah digantikan `resi-wa`; aman dihapus.
-- README tiap folder menjelaskan platform, cara pakai, file penting, dan catatan maintenance.
+| `shopee-kit` | `https://seller.shopee.co.id/portal/product/*`, `.../product/list/live/all*`, `https://www.jakmall.com/mitra/store-profiles/manage/sku*` |
+| `bigseller-listing` | `https://www.bigseller.com/web/listing/*` |
+| `bigseller-inventory` | `https://www.bigseller.com/web/inventory/inout/list/add/page.htm*`, `.../inventory/sync/rule/addEditPage.htm*` |
+| `jaknot-kit` | `https://www.jakartanotebook.com/*`, halaman edit/add listing Shopee BigSeller |
+| `jakmall-kit` | `https://www.jakmall.com/mitra/purchase-history*`, `https://jakmall.com/mitra/purchase-history*` (kecuali `payment`) |
+| `resi-wa` | `https://seller.shopee.co.id/awbprint?*`, `https://b1.bigseller.pro/*` |
+| `aliexpress-image-saver` | `*://*.aliexpress.com/*` |
+| `xiapibuy-shopee-redirect` | `https://id.xiapibuy.com/*` |
 
 ## Standar Penamaan
 
 Nama extension memakai pola:
 
-`Dropship Kit - [Platform] [Fungsi]`
+`[Platform] [Fungsi] by Dropship Kit`
 
-Contoh:
+Tujuannya supaya bagian pembeda (platform/fungsi) terbaca lebih dulu di
+daftar extension Chrome, sementara nama suite tetap ada di belakang.
 
-- `Dropship Kit - Shopee Variation Editor`
-- `Dropship Kit - Jakmall SKU Copy`
-- `Dropship Kit - BigSeller Stock Helper`
-- `Dropship Kit - Resi WA` (multi-platform)
+Aturan:
 
-Aturan tambahan:
-
-- Platform ditulis konsisten: `AliExpress`, `BigSeller`, `JakartaNotebook`, `Jakmall`, `Shopee`, `Xiapibuy`.
-- `short_name` maksimal 12 karakter dan diawali kode platform: `AE` (AliExpress), `BS` (BigSeller), `JN` (JakartaNotebook), `JKM` (Jakmall), `SP` (Shopee). Extension lintas platform memakai nama fungsi, misalnya `Resi WA` dan `SKU Extract`.
-- `description` berupa satu kalimat perintah dalam bahasa Indonesia, diakhiri titik, maksimal 132 karakter.
-- `action.default_title` dan `<title>` di `popup.html` memakai nama extension lengkap.
+- Platform ditulis konsisten: `AliExpress`, `BigSeller`, `JakartaNotebook`,
+  `Jakmall`, `Shopee`, `Xiapibuy`.
+- `short_name` maksimal 12 karakter dan diawali kode platform: `AE`, `BS`,
+  `JN`, `JKM`, `SP`. Extension lintas platform memakai nama fungsi.
+- `description` berupa satu kalimat perintah bahasa Indonesia, maksimal 132
+  karakter, diakhiri titik.
+- `action.default_title` dan `<title>` di `popup.html` memakai nama lengkap.
 
 ## Metadata Manifest
 
@@ -89,21 +180,32 @@ Urutan field yang dipakai di semua `manifest.json`:
 3. `short_name`
 4. `version`
 5. `description`
-6. `permissions`
-7. `host_permissions`
-8. `action`
-9. `background`
-10. `content_scripts`
-11. `web_accessible_resources`
-12. `declarative_net_request`
+6. `icons`
+7. `permissions`
+8. `host_permissions`
+9. `action`
+10. `background`
+11. `content_scripts`
+12. `web_accessible_resources`
+13. `declarative_net_request`
 
 Aturan versi:
 
 - Format `MAJOR.MINOR.PATCH`.
-- Perubahan fitur baru menaikkan `MINOR`.
-- Perbaikan bug atau perubahan metadata (nama, deskripsi, izin, target URL) menaikkan `PATCH`.
+- Fitur baru menaikkan `MINOR`.
+- Perbaikan bug atau perubahan metadata menaikkan `PATCH`.
+- Semua kit hasil penggabungan memakai `2.0.x`.
+
+Aturan ikon:
+
+- Setiap extension punya `icons/icon16.png`, `32`, `48`, `128`.
+- Ikon memakai warna platform + satu huruf pembeda.
+- Regenerate lewat `scripts/make-icons.ps1`.
 
 ## Panduan Desain
+
+Font UI: **Poppins** (400/500/600/700), dibundel di `shared/fonts/` tiap
+extension yang punya UI. Jangan memakai Google Fonts atau font eksternal.
 
 Gunakan warna platform sebagai aksen:
 
@@ -121,18 +223,26 @@ Aturan UI:
 - Status ditulis singkat dan menjelaskan hasil aksi.
 - Bahasa tombol memakai kata kerja Indonesia: `Salin`, `Kirim`, `Scan`, `Apply`.
 
-## Cara Install Lokal
-
-1. Buka Chrome.
-2. Masuk ke `chrome://extensions`.
-3. Aktifkan `Developer mode`.
-4. Klik `Load unpacked`.
-5. Pilih salah satu folder extension.
-6. Buka platform terkait dan coba fitur sesuai README masing-masing folder.
-
 ## Maintenance
 
-- Setelah mengubah `manifest.json`, reload extension di `chrome://extensions`.
-- Setelah mengubah `content.js`, reload extension dan refresh halaman target.
-- Hindari selector yang terlalu umum. Tambahkan guard ID agar tombol tidak muncul dobel.
-- Jika fitur pindah ke aplikasi web, hapus extension terkait dari repo agar tidak membingungkan.
+- Content script fitur sudah dibungkus IIFE permanen. Ini penting karena
+  beberapa fitur berjalan di halaman yang sama; tanpa wrapper, `const`
+  top-level bisa bentrok. Kalau menambah content script baru, jalankan
+  `node scripts/wrap-features.mjs`.
+- Jangan memakai nama global baru di content script tanpa mengecek fitur lain
+  di kit yang sama.
+- Hindari selector yang terlalu umum. Tambahkan guard ID agar tombol tidak
+  muncul dobel.
+- Jalankan `node scripts/check.mjs` sebelum commit.
+- Kalau fitur pindah ke aplikasi web, hapus fitur dari kit agar tidak
+  membingungkan.
+
+## Kalau Mau Upload ke Chrome Web Store
+
+Tidak ada yang perlu di-build. Zip **isi** folder extension (bukan foldernya),
+lalu upload. Pastikan `manifest.json` ada di root zip.
+
+Yang perlu disiapkan per extension: screenshot, deskripsi, ikon store 128px,
+dan justifikasi izin. Untuk pemakaian sendiri/tim, `unlisted` atau distribusi
+CRX internal biasanya lebih sederhana daripada listing publik, terutama untuk
+`resi-wa` yang memakai gateway WhatsApp pribadi.
