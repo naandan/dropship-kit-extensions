@@ -50,7 +50,6 @@ check("parseRemainingCount", JN.parseRemainingCount("Sisa 9"), 9);
 
 check("JKM default config", JKM.normalizeConfig({}), {
   branches: JN.DEFAULT_TARGET_BRANCHES,
-  threshold: -1,
 });
 
 const limitedRaw = {
@@ -65,11 +64,34 @@ const limitedRaw = {
   ],
 };
 
-check("JKM threshold -1 -> habis", JKM.evaluateStatus(limitedRaw, {}).status, "OUT_OF_STOCK");
 check(
-  "JKM threshold 5 -> tersedia",
-  JKM.evaluateStatus(limitedRaw, { threshold: 5 }).status,
+  "JKM TERSISA sisa 9 -> tersedia",
+  JKM.evaluateStatus(limitedRaw, {}).status,
   "AVAILABLE"
+);
+check("JKM sisa cabang", JKM.branchRemainingQty(limitedRaw.branches[0]), 9);
+check(
+  "JKM sisa TERSEDIA null",
+  JKM.branchRemainingQty({ type: "TERSEDIA", text: "Tersedia" }),
+  null
+);
+check(
+  "JKM TERSISA sisa 0 -> habis",
+  JKM.evaluateStatus(
+    {
+      matched: true,
+      isActive: true,
+      branches: [
+        {
+          name: "Gudang Online Jakarta Barat",
+          type: "TERSISA",
+          text: "Sisa 0",
+        },
+      ],
+    },
+    {}
+  ).status,
+  "OUT_OF_STOCK"
 );
 
 const availableRaw = {

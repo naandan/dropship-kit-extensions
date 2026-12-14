@@ -5,7 +5,6 @@
   if (!S) return;
 
   const branchGroupsEl = document.getElementById("branchGroups");
-  const thresholdEl = document.getElementById("threshold");
   const cacheInfoEl = document.getElementById("cacheInfo");
   const clearCacheBtn = document.getElementById("clearCache");
   const pickInfoEl = document.getElementById("pickInfo");
@@ -21,18 +20,6 @@
     saveStatusTimer = setTimeout(function () {
       saveStatusEl.classList.remove("show");
     }, 1200);
-  }
-
-  function renderThresholds(selected) {
-    thresholdEl.innerHTML = "";
-
-    for (const option of S.THRESHOLD_OPTIONS) {
-      const el = document.createElement("option");
-      el.value = String(option.value);
-      el.textContent = option.label;
-      if (option.value === selected) el.selected = true;
-      thresholdEl.appendChild(el);
-    }
   }
 
   function renderBranches(config) {
@@ -89,7 +76,6 @@
 
     return {
       branches: branches.length ? branches : S.DEFAULT_TARGET_BRANCHES.slice(),
-      threshold: Number(thresholdEl.value),
     };
   }
 
@@ -100,7 +86,6 @@
 
     // Semua cabang tidak boleh kosong; tampilkan kembali pilihan default.
     if (!collected.branches.length) {
-      renderThresholds(config.threshold);
       renderBranches(config);
     }
 
@@ -154,12 +139,9 @@
     }
 
     const config = S.normalizeConfig(data[S.CONFIG_KEY]);
-    renderThresholds(config.threshold);
     renderBranches(config);
     await Promise.all([updateCacheInfo(), updatePickInfo()]);
   }
-
-  thresholdEl.addEventListener("change", saveConfig);
 
   branchGroupsEl.addEventListener("change", function (event) {
     if (!event.target || event.target.type !== "checkbox") return;

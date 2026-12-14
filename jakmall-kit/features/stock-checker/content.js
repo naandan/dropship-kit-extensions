@@ -384,15 +384,16 @@
   }
 
   /**
-   * Kode cabang target yang tersedia. Untuk bundle, hanya cabang yang
-   * tersedia di SEMUA SKU (irisan) yang ditampilkan.
+   * Cabang target yang tersedia beserta sisa stoknya. Untuk bundle, hanya
+   * cabang yang tersedia di SEMUA SKU (irisan) yang ditampilkan, dengan sisa
+   * terkecil di antara SKU. `remaining` null berarti cabang TERSEDIA.
    */
-  function availableBranchCodes(entries) {
+  function availableBranchInfos(entries) {
     const cfg = state.config;
 
-    const sets = entries.map(function (entry) {
+    const maps = entries.map(function (entry) {
       const result = entry.result;
-      const available = new Set();
+      const available = new Map();
       if (!result || result.error) return available;
 
       const branches = Array.isArray(result.branches) ? result.branches : [];
@@ -401,25 +402,45 @@
         const branch = branches.find(function (item) {
           return S.normalizeBranchName(item.name) === key;
         });
-        if (branch && S.isBranchAvailable(branch, cfg.threshold)) {
-          available.add(key);
+        if (branch && S.isBranchAvailable(branch, 1)) {
+          available.set(key, S.branchRemainingQty(branch));
         }
       }
       return available;
     });
 
-    if (!sets.length) return [];
+    if (!maps.length) return [];
 
     return cfg.branches
       .filter(function (name) {
         const key = S.normalizeBranchName(name);
-        return sets.every(function (set) {
-          return set.has(key);
+        return maps.every(function (map) {
+          return map.has(key);
         });
       })
       .map(function (name) {
-        return S.branchShort(name);
+        const key = S.normalizeBranchName(name);
+        let remaining = null;
+
+        for (const map of maps) {
+          const qty = map.get(key);
+          if (qty == null) continue;
+          if (remaining == null || qty < remaining) remaining = qty;
+        }
+
+        return {
+          name: name,
+          short: S.branchShort(name),
+          remaining: remaining,
+        };
       });
+  }
+
+  /** Teks badge cabang: "GDO \u00b7 sisa 3" atau "GDO". */
+  function branchStockText(info) {
+    return info.remaining == null
+      ? info.short
+      : info.short + " \u00b7 sisa " + info.remaining;
   }
 
   /**
@@ -483,13 +504,13 @@
       return value === "AVAILABLE";
     }).length;
 
-    const codes = status === "AVAILABLE" ? availableBranchCodes(entries) : [];
-    const shownCodes = codes.slice(0, 4);
+    const infos = status === "AVAILABLE" ? availableBranchInfos(entries) : [];
+    const shownInfos = infos.slice(0, 2);
     const label =
-      status === "AVAILABLE" && codes.length
-        ? shownCodes.join(" ") +
-          (codes.length > shownCodes.length
-            ? " +" + (codes.length - shownCodes.length)
+      status === "AVAILABLE" && infos.length
+        ? shownInfos.map(branchStockText).join(", ") +
+          (infos.length > shownInfos.length
+            ? " +" + (infos.length - shownInfos.length)
             : "")
         : S.statusLabel(status);
 
@@ -497,8 +518,8 @@
     const stale = checkedAt > 0 && Date.now() - checkedAt > S.CACHE_TTL_MS;
 
     let detail;
-    if (status === "AVAILABLE" && codes.length) {
-      detail = "Tersedia di " + codes.join(", ");
+    if (status === "AVAILABLE" && infos.length) {
+      detail = "Tersedia di " + infos.map(branchStockText).join(", ");
     } else if (parts.length > 1) {
       detail = availableCount + "/" + parts.length + " SKU tersedia";
     } else {
@@ -607,11 +628,11 @@
       return { key: "manual", label: "\u2014" };
     }
 
-    const cfg = state.config;
     const wanted = S.normalizeBranchName(branchName);
     let dataCount = 0;
     let available = 0;
-    let label = "";
+    let remaining = null;
+    let fallback = "";
 
     for (const part of parts) {
       const result = state.results.get(part);
@@ -623,18 +644,28 @@
       });
 
       if (!branch) continue;
-      if (S.isBranchAvailable(branch, cfg.threshold)) available += 1;
-      if (!label) label = S.branchLabel(branch);
+      if (!fallback) fallback = S.branchLabel(branch);
+
+      if (!S.isBranchAvailable(branch, 1)) continue;
+      available += 1;
+
+      const qty = S.branchRemainingQty(branch);
+      if (qty != null && (remaining == null || qty < remaining)) {
+        remaining = qty;
+      }
     }
 
     if (!dataCount) return { key: "none", label: "\u2014" };
     if (available === parts.length) {
-      return { key: "on", label: label || "Tersedia" };
+      return {
+        key: "on",
+        label: remaining != null ? "Sisa " + remaining : fallback || "Tersedia",
+      };
     }
     if (available > 0) {
       return { key: "part", label: available + "/" + parts.length };
     }
-    return { key: "off", label: label || "Habis" };
+    return { key: "off", label: fallback || "Habis" };
   }
 
   function pickStatus(target, pick) {
@@ -741,6 +772,7 @@
     const signature = [
       item.label || "",
       item.pick || "",
+      item.pickLabel || "",
       item.status || "",
       item.hint || "",
       item.title || "",
@@ -764,7 +796,11 @@
 
       button.append(
         h("span", "jks-pick-dot jks-pick-dot--" + status, ""),
-        h("span", "jks-pick-code", S.branchShort(item.pick)),
+        h(
+          "span",
+          "jks-pick-code",
+          item.pickLabel || S.branchShort(item.pick)
+        ),
         h("span", "jks-pick-caret", "\u25be")
       );
       clear.hidden = false;
@@ -793,18 +829,33 @@
 
     let hint = "";
     let status = "none";
+    let pickLabel = "";
 
     if (pick) {
       status = pickStatus(target, pick);
       const branch = branchStateForParts(target.parts, pick.branch);
+      pickLabel = S.branchShort(pick.branch);
+
+      if (status === "on" && branch.label && branch.label !== "Tersedia") {
+        pickLabel += " \u00b7 " + branch.label.toLowerCase();
+      }
 
       if (status === "off") hint = "Stok habis";
       else if (status === "part") hint = branch.label + " tersedia";
       else if (status === "none") hint = "Tanpa data";
     } else if (view) {
       if (view.status === "AVAILABLE") {
-        const codes = availableBranchCodes(view.entries || []);
-        hint = codes.length + " cabang ready";
+        const infos = availableBranchInfos(view.entries || []);
+        if (infos.length) {
+          const shown = infos.slice(0, 2).map(branchStockText);
+          hint =
+            shown.join(", ") +
+            (infos.length > shown.length
+              ? " +" + (infos.length - shown.length)
+              : "");
+        } else {
+          hint = "Tersedia";
+        }
       } else if (view.key === "pending") {
         hint = "Memeriksa\u2026";
       } else if (view.key === "error") {
@@ -822,6 +873,7 @@
       key: key,
       label: showLabel ? key : "",
       pick: pick ? pick.branch : "",
+      pickLabel: pickLabel,
       status: status,
       hint: hint,
       title: view && view.detail ? view.detail : "",
@@ -950,11 +1002,7 @@
       const view = getTargetView(target);
       const chip = row.querySelector(".jks-hidden-chip");
       if (chip) {
-        const chipLabel = view
-          ? view.status
-            ? S.statusLabel(view.status)
-            : view.label
-          : "Belum dicek";
+        const chipLabel = view ? view.label : "Belum dicek";
 
         setClass(
           chip,
@@ -1547,13 +1595,15 @@
         )
       );
     } else if (view.status === "AVAILABLE" && !pick) {
-      const codes = availableBranchCodes(view.entries || []);
-      if (codes.length) {
+      const infos = availableBranchInfos(view.entries || []);
+      if (infos.length) {
         body.appendChild(
           h(
             "p",
             "jks-pop-note",
-            codes.length + " cabang ready: " + codes.join(", ")
+            infos.length +
+              " cabang ready: " +
+              infos.map(branchStockText).join(", ")
           )
         );
       }

@@ -47,7 +47,7 @@ Kalau satu baris berisi beberapa SKU seperti `7COT1DBL/7CHTADBL`, semua SKU di d
 - Arahkan kursor ke badge untuk melihat rincian per SKU (cabang dan status masing-masing).
 - Kalau semua SKU tidak ready, input dibiarkan kosong dengan badge `Habis` / `Tidak ditemukan` / `Nonaktif`.
 
-Catatan: berbeda dari `Jakmall Kit`, extension ini **tidak memakai ambang `Sisa ≥ N`**. Semua cabang `TERSISA` dihitung karena tujuannya mengambil jumlah sisa, bukan menentukan status ready.
+Catatan: extension ini dan `Jakmall Kit` sama-sama **tidak memakai ambang `Sisa ≥ N`**. Semua cabang `TERSISA` dihitung selama sisanya minimal 1 karena tujuannya mengambil jumlah sisa, bukan menentukan status ready.
 
 ## Pengaturan
 

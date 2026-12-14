@@ -59,14 +59,6 @@
     "Jaknot Cikupa",
   ];
 
-  const THRESHOLD_VALUES = [-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-  const THRESHOLD_OPTIONS = [{ value: -1, label: "Hanya TERSEDIA" }].concat(
-    THRESHOLD_VALUES.slice(1).map(function (value) {
-      return { value: value, label: "Sisa \u2265 " + value };
-    })
-  );
-
   const DEFAULT_QTY = 299;
   const MAX_QTY = 99999999;
 
@@ -162,26 +154,14 @@
   }
 
   /**
-   * Versi ambang untuk Jakmall Stock Checker:
-   * threshold < 0 berarti hanya TERSEDIA yang dihitung.
-   * threshold 0 tetap kompatibel dengan perilaku lama (TERSISA "Sisa 0" ready).
+   * Sisa stok satu cabang untuk badge "sisa N":
+   * TERSISA -> angka sisa (bisa 0), tipe lain -> null.
    */
-  function isBranchAvailableByThreshold(branch, threshold) {
-    const value = typeof threshold === "number" ? threshold : -1;
+  function branchRemainingQty(branch) {
+    if (!branch) return null;
 
-    if (value === 0) {
-      if (!branch) return false;
-
-      const type = String(branch.type || "").toUpperCase();
-
-      if (type === "TERSEDIA") return true;
-      if (type === "TERSISA") return parseRemainingCount(branch.text) >= 0;
-      if (type === "HABIS" || type === "PRE_ORDER") return false;
-
-      return branch.isAvailable === true;
-    }
-
-    return isBranchAvailable(branch, value < 0 ? Infinity : value);
+    const type = String(branch.type || "").toUpperCase();
+    return type === "TERSISA" ? parseRemainingCount(branch.text) : null;
   }
 
   function branchLabel(branch) {
@@ -215,10 +195,6 @@
     return rankValue(branch, isBranchAvailable(branch, minQty));
   }
 
-  function branchRankByThreshold(branch, threshold) {
-    return rankValue(branch, isBranchAvailableByThreshold(branch, threshold));
-  }
-
   function dedupeBy(branches, rankFn) {
     const map = new Map();
 
@@ -246,12 +222,6 @@
     });
   }
 
-  function dedupeBranchesByThreshold(branches, threshold) {
-    return dedupeBy(branches, function (branch) {
-      return branchRankByThreshold(branch, threshold);
-    });
-  }
-
   function normalizeBranchSelection(source, fallback) {
     const selected = new Set();
 
@@ -268,15 +238,12 @@
     return branches.length ? branches : fallback.slice();
   }
 
-  /** Konfigurasi Jakmall Stock Checker: cabang target + ambang TERSISA. */
+  /** Konfigurasi Jakmall Stock Checker: cabang target. */
   function normalizeJkmConfig(value) {
     const source = value && typeof value === "object" ? value : {};
-    const branches = normalizeBranchSelection(source, DEFAULT_TARGET_BRANCHES);
-    const threshold = Number(source.threshold);
 
     return {
-      branches: branches,
-      threshold: THRESHOLD_VALUES.indexOf(threshold) >= 0 ? threshold : -1,
+      branches: normalizeBranchSelection(source, DEFAULT_TARGET_BRANCHES),
     };
   }
 
@@ -347,7 +314,7 @@
 
     const hasAvailable = branches.some(function (branch) {
       if (!targetNames.has(normalizeBranchName(branch.name))) return false;
-      return isBranchAvailableByThreshold(branch, cfg.threshold);
+      return isBranchAvailable(branch, 1);
     });
 
     return {
@@ -561,8 +528,6 @@
     BRANCH_NAMES: BRANCH_NAMES,
     BRANCH_SHORT_MAP: BRANCH_SHORT_MAP,
     DEFAULT_TARGET_BRANCHES: DEFAULT_TARGET_BRANCHES,
-    THRESHOLD_VALUES: THRESHOLD_VALUES,
-    THRESHOLD_OPTIONS: THRESHOLD_OPTIONS,
     DEFAULT_QTY: DEFAULT_QTY,
     MAX_QTY: MAX_QTY,
     normalizeSku: normalizeSku,
@@ -573,12 +538,10 @@
     parseRemainingCount: parseRemainingCount,
     normalizeQty: normalizeQty,
     isBranchAvailable: isBranchAvailable,
-    isBranchAvailableByThreshold: isBranchAvailableByThreshold,
+    branchRemainingQty: branchRemainingQty,
     branchLabel: branchLabel,
     branchRank: branchRank,
-    branchRankByThreshold: branchRankByThreshold,
     dedupeBranches: dedupeBranches,
-    dedupeBranchesByThreshold: dedupeBranchesByThreshold,
     normalizeJkmConfig: normalizeJkmConfig,
     normalizeBsjnConfig: normalizeBsjnConfig,
     normalizeBranchPhoneConfig: normalizeBranchPhoneConfig,

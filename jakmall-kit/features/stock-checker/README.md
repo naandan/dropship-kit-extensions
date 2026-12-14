@@ -37,7 +37,7 @@ Parser menerima format yang tampil di card, termasuk qty dan bundle:
 | `2-7RHXI7BK/7RHX3GBK` | `7RHXI7BK` dan `7RHX3GBK` (bundle) |
 | `7CTP1MWH x5` | `7CTP1MWH` |
 
-Bundle dianggap **Tersedia** hanya bila semua SKU di dalamnya tersedia. Badge bundle hanya menampilkan kode cabang yang ready untuk **semua** SKU (irisan). Jika tiap SKU hanya ready di cabang berbeda, badge menampilkan `Tersedia` dan popover menunjukkan detail per SKU.
+Bundle dianggap **Tersedia** hanya bila semua SKU di dalamnya tersedia. Badge bundle hanya menampilkan cabang yang ready untuk **semua** SKU (irisan) beserta sisa terkecilnya. Jika tiap SKU hanya ready di cabang berbeda, badge menampilkan `Tersedia` dan popover menunjukkan detail per SKU.
 
 ## Kode Cabang
 
@@ -77,8 +77,12 @@ Status dihitung sama seperti Stockline:
 Aturan per tipe cabang JakartaNotebook:
 
 - `TERSEDIA` selalu tersedia.
-- `TERSISA` tersedia hanya bila `Sisa N` memenuhi ambang yang dipilih.
+- `TERSISA` tersedia bila `Sisa N` minimal 1; `Sisa 0` dianggap habis.
 - `HABIS` dan `PRE_ORDER` tidak tersedia.
+
+Badge menampilkan sisa stok langsung dari cabang target, misalnya
+`GDO · sisa 3, JKTB · sisa 1`. Cabang `TERSEDIA` tampil sebagai kode saja
+(mis. `GDO`) karena stoknya tidak dibatasi angka.
 
 Pencocokan SKU memakai `edges[].id` lebih dulu, lalu `edges[].group.code` sebagai cadangan agar SKU berbasis kode grup tetap terbaca.
 
@@ -88,7 +92,6 @@ SKU dianggap valid bila panjangnya **7–9 karakter** dan mengandung huruf/angka
 
 Buka ikon extension untuk mengatur:
 
-- **Ambang stok**: `Hanya TERSEDIA` atau `Sisa ≥ 1..10` (default `Hanya TERSEDIA`).
 - **Cabang target**: 16 cabang JakartaNotebook dikelompokkan Gudang Online, Toko Jaknot, dan Pick N Go. Default 6 cabang yang sama dengan Stockline.
 - **Pilihan cabang manual**: jumlah penanda cabang yang tersimpan + tombol hapus semua.
 - **Bersihkan cache**: menghapus hasil cek yang tersimpan.
@@ -124,10 +127,10 @@ Permintaan dilakukan oleh `background.js` (bukan content script) agar tidak terk
 
 - `manifest.json`: izin `storage`, host JakartaNotebook, target halaman, popup, dan `web_accessible_resources` untuk font.
 - `fonts/poppins-*.woff2`: font Poppins 400–700 (SIL OFL).
-- `stock.js`: daftar cabang, ambang stok, dan logika status (dipakai background, content, dan popup).
+- `stock.js`: daftar cabang dan logika status (dipakai background, content, dan popup).
 - `background.js`: request GraphQL JakartaNotebook dan cache.
 - `content.js`: pembacaan SKU dari card, tombol, penanda cabang, panel SKU tersembunyi, ringkasan, popover, dan bar **Cek Semua**.
-- `popup.html` dan `popup.js`: pengaturan cabang target, ambang stok, pilihan cabang manual, dan cache.
+- `popup.html` dan `popup.js`: pengaturan cabang target, pilihan cabang manual, dan cache.
 - `style.css`: design token, bar, penanda cabang, popover, dan toast.
 
 ## Catatan
@@ -136,5 +139,5 @@ Permintaan dilakukan oleh `background.js` (bukan content script) agar tidak terk
 - Penanda cabang dipasang ulang otomatis saat daftar pesanan di-render ulang atau lazy load.
 - UI juga dirender ulang saat navigasi SPA, halaman kembali aktif (tab/bfcache), dan lewat watchdog ringan tiap 1,5 detik, sehingga tidak hilang setelah refresh atau pindah halaman.
 - Jika SKU tidak terdeteksi, card menampilkan penanda manual **SKU tak terdeteksi** dan console browser mencatat teks kandidat dari card tersebut.
-- Pilihan cabang, ambang, dan konfigurasi disimpan di `chrome.storage.local`.
+- Pilihan cabang dan konfigurasi disimpan di `chrome.storage.local`.
 - Setelah mengubah file extension, reload extension di `chrome://extensions` dan refresh halaman Jakmall.
