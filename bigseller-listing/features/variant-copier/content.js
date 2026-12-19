@@ -22,6 +22,40 @@
         return savedData[normTarget] || null;
     }
 
+    function parseWeightValue(value) {
+        if (value === null || value === undefined) return NaN;
+        const text = String(value).trim().replace(",", ".");
+        const match = text.match(/\d+(?:\.\d+)?/);
+        return match ? parseFloat(match[0]) : NaN;
+    }
+
+    function formatWeight(value) {
+        return String(parseFloat(value.toFixed(4)));
+    }
+
+    function convertWeight(value, fromUnit, toUnit) {
+        const num = parseWeightValue(value);
+        if (isNaN(num)) return "";
+
+        const from = String(fromUnit || "").toLowerCase();
+        const to = String(toUnit || "").toLowerCase();
+        let result = num;
+
+        if (from === "g" && to === "kg") {
+            result = num / 1000;
+        } else if (from === "kg" && to === "g") {
+            result = num * 1000;
+        }
+
+        return formatWeight(result);
+    }
+
+    function legacyConvertWeightToKg(value) {
+        const num = parseWeightValue(value);
+        if (isNaN(num)) return "";
+        return formatWeight(num > 100 ? num / 1000 : num);
+    }
+
     function dispatchEnter(el) {
         const opts = {
             key: "Enter", keyCode: 13, which: 13,
@@ -134,7 +168,7 @@
                         weight = row.querySelector('input[placeholder*="kg"], input[placeholder*="berat"], input[placeholder*="Berat"]')?.value || "";
                     }
 
-                    data[normalize(variant)] = { variant, sku, stock, price, weight };
+                    data[normalize(variant)] = { variant, sku, stock, price, weight, weightUnit: "g" };
                 });
             } else {
                 const rows = document.querySelectorAll(".bs_new_standard_table tbody tr");
@@ -153,7 +187,7 @@
                     const stock = fields.stock?.value || "";
                     const weight = fields.weight?.value || "";
 
-                    data[normalize(variant)] = { variant, sku, stock, price, weight };
+                    data[normalize(variant)] = { variant, sku, stock, price, weight, weightUnit: "kg" };
                 });
             }
 
@@ -238,7 +272,12 @@
                     if (skuInput && source.sku) setValue(skuInput, source.sku);
                     if (priceInput && source.price) setValue(priceInput, source.price);
                     if (stockInput && source.stock) setValue(stockInput, source.stock);
-                    if (weightInput && source.weight) setValue(weightInput, source.weight);
+                    if (weightInput && source.weight) {
+                        const weightValue = source.weightUnit
+                            ? convertWeight(source.weight, source.weightUnit, "g")
+                            : String(source.weight);
+                        if (weightValue !== "") setValue(weightInput, weightValue);
+                    }
 
                     updated++;
                     await new Promise(r => setTimeout(r, 60));
@@ -261,11 +300,10 @@
                     if (fields.price && source.price) setValue(fields.price, source.price);
                     if (fields.stock && source.stock) setValue(fields.stock, source.stock);
                     if (fields.weight && source.weight) {
-                        let weightVal = parseFloat(source.weight);
-                        if (!isNaN(weightVal) && weightVal > 100) {
-                            weightVal = weightVal / 1000;
-                        }
-                        setValue(fields.weight, weightVal.toString());
+                        const weightValue = source.weightUnit
+                            ? convertWeight(source.weight, source.weightUnit, "kg")
+                            : legacyConvertWeightToKg(source.weight);
+                        if (weightValue !== "") setValue(fields.weight, weightValue);
                     }
 
                     updated++;

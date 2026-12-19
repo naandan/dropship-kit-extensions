@@ -24,6 +24,8 @@ Tool ini berjalan di halaman edit listing BigSeller:
 
 > Pencocokan variasi berdasarkan nama yang sudah dinormalisasi (case insensitive, spasi dan simbol diabaikan).
 
+> Berat dikonversi otomatis: Shopee (gram) → TikTok (kg) dibagi 1000, TikTok (kg) → Shopee (gram) dikali 1000.
+
 ## File Penting
 
 - `manifest.json`: target BigSeller halaman edit listing.
