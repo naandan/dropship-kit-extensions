@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Shopee Kit by Dropship Kit",
   "short_name": "SP Kit",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "description": "Copy variasi, edit harga stok SKU massal, dan ambil SKU di Shopee Seller.",
   "icons": {
     "16": "icons/icon16.png",
@@ -19,11 +19,17 @@
   "host_permissions": [
     "https://seller.shopee.co.id/portal/product/*",
     "https://seller.shopee.co.id/portal/product/list/live/all*",
-    "https://www.jakmall.com/mitra/store-profiles/manage/sku*"
+    "https://www.jakmall.com/mitra/store-profiles/manage/sku*",
+    "https://*.workers.dev/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "action": {
     "default_title": "Shopee Kit by Dropship Kit",
     "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
   },
   "content_scripts": [
     {

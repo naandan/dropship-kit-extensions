@@ -17,6 +17,7 @@ jakmall-kit/                 extension final, langsung load
 resi-wa/                     extension final, langsung load
 aliexpress-image-saver/      extension final, langsung load
 xiapibuy-shopee-redirect/    extension final, langsung load
+room-sync/                   worker KV untuk Room Sync Shopee Kit (opsional)
 scripts/                     alat maintenance (tidak dipakai saat load)
   shared/                    sumber kanonik modul stok & harga
   sync-shared.mjs
@@ -64,7 +65,7 @@ supaya panel tidak dobel.
 
 | Kit | Fitur |
 | --- | --- |
-| `shopee-kit` | Tab Variasi (variation editor), tab SKU (SKU extractor), panel variant copier. |
+| `shopee-kit` | Tab Variasi (variation editor), tab SKU (SKU extractor), panel variant copier + list variasi + Room Sync. |
 | `bigseller-listing` | Tab Harga (price updater), tab Judul (title editor), panel variant copier, tombol salin link gambar. |
 | `bigseller-inventory` | Isi stok masuk dari JakartaNotebook dan salin stok keluar. |
 | `jaknot-kit` | Add to Collector, Copy Spec, dan panel tempel di BigSeller. |

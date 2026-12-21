@@ -1,0 +1,11 @@
+name = "dropship-room-sync"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Room kedaluwarsa kalau tidak dipakai selama 3 hari (detik).
+ROOM_TTL_SECONDS = "259200"
+
+[[kv_namespaces]]
+binding = "ROOMS"
+id = "8b4f40e9638c45ef8a0fcbb761661c02"

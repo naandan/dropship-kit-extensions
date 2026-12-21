@@ -8,7 +8,7 @@ Satu extension untuk halaman produk Shopee Seller.
 | --- | --- | --- |
 | Variasi | `shopee-variation-editor` | Scan tabel variasi, filter, preview, lalu ubah harga/stok/SKU massal. |
 | SKU | `shopee-jakmall-sku-extractor` | Salin SKU dari halaman Shopee (juga halaman SKU Jakmall) sebagai teks atau array. |
-| Panel halaman | `shopee-variant-copier` | Salin/tempel data variasi antar halaman edit produk. |
+| Panel halaman | `shopee-variant-copier` | Salin/tempel data & list variasi antar halaman edit produk, plus Room Sync antar profil/akun. |
 
 ## Cara Pakai
 
