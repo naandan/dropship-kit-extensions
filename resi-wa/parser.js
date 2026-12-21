@@ -2,17 +2,30 @@
   function cleanText(text) {
     return String(text || "")
       .replace(/\b(?:[A-Za-z] ){2,}[A-Za-z]\b/g, word => word.replace(/ /g, ""))
+      .replace(/\b\d(?: \d){2,}\b/g, digits => digits.replace(/ /g, ""))
       .replace(/\r/g, "\n")
       .replace(/[ \t]{2,}/g, " ")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   }
 
-  function getCourier(resi) {
+  function isJntCargo(text) {
+    const raw = String(text || "");
+    if (/\bFastTrack\b/i.test(raw) || /\bJ&T\s*Cargo\b/i.test(raw)) return true;
+
+    const cleaned = cleanText(raw);
+    return (
+      /\bProduct Name\s+SKU\s+Seller SKU\s+Qty\b/i.test(cleaned) &&
+      /\b\d{12}\b/.test(cleaned)
+    );
+  }
+
+  function getCourier(resi, text) {
     const u = (resi || "").toUpperCase();
     if (/^SPX/i.test(u)) return "SPX";
     if (/^JD/i.test(u)) return "J&D";
     if (/^JY\d{8,}/i.test(u)) return "J&T";
+    if (/^\d{12}$/.test(u) && isJntCargo(text)) return "J&T Cargo";
     if (/^JP/i.test(u)) return "JNE";
     if (/^CM/i.test(u)) return "JNE";
     if (/^00\d+/i.test(u)) return "SICEPAT";
@@ -25,8 +38,24 @@
 
   function getStoreName(text) {
     const cfg = window.RESI_WA_CONFIG || {};
-    const m = cleanText(text).match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
-    let name = m ? m[1].trim() : cfg.defaultStoreName || "Nama Toko";
+    const cleaned = cleanText(text);
+    const m = cleaned.match(/Pengirim[:\s]+([A-Z0-9 ._-]{3,50})/i);
+    let name = m ? m[1].trim() : "";
+
+    if (!name && isJntCargo(text)) {
+      const lines = cleaned
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+      const senderIndex = lines.findIndex(line => /^Pengirim\b/i.test(line));
+      const nextLine = senderIndex >= 0 ? lines[senderIndex + 1] : "";
+
+      if (nextLine && !/^(Penerima|Pengirim)\b/i.test(nextLine)) {
+        name = nextLine;
+      }
+    }
+
+    name = name || cfg.defaultStoreName || "Nama Toko";
     name = name.replace(/([a-z])([A-Z])/g, "$1 $2");
     return name.replace(/\bSPXID[A-Z0-9]{8,30}\b/gi, "").trim();
   }
@@ -48,7 +77,18 @@
       t.match(/\bSPXID[0-9A-Z]{8,30}\b/i) ||
       t.match(/\b00\d{8,20}\b/);
 
-    return m ? (m[1] || m[0]).toUpperCase() : "-";
+    if (m) return (m[1] || m[0]).toUpperCase();
+
+    if (isJntCargo(text)) {
+      const lines = t.split("\n").map(line => line.trim());
+      const standalone = lines.find(line => /^\d{12}$/.test(line));
+      if (standalone) return standalone;
+
+      const cargoMatch = t.match(/\b\d{12}\b/);
+      if (cargoMatch) return cargoMatch[0];
+    }
+
+    return "-";
   }
 
   function findAddress(text) {
@@ -58,8 +98,9 @@
     .filter(Boolean);
 
   const start = lines.findIndex(l => /Penerima/i.test(l));
-  const end = lines.findIndex(l =>
-    /CASHLESS|Berat|Weight|COD|Batas|No\.?\s*Pesanan|Jumlah|Barang|Order\s*Id|Estimated\s*Date|In\s*transit/i.test(l)
+  const end = lines.findIndex((l, index) =>
+    index > start &&
+    /CASHLESS|Berat|Weight|COD|Batas|No\.?\s*Pesanan|Jumlah|Barang|Order\s*Id|Estimated\s*Date|In\s*transit|Print\s*Time|Product\s*Name/i.test(l)
   );
 
   let zone = start >= 0 && end > start
@@ -114,7 +155,7 @@
       const wordCount = upper.split(/\s+/).length;
 
       const hasAddressMarker =
-        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DESA|DS\.|KAMPUNG|KP\.|DUSUN|KOST|RUMAH|LAPAK|DEPAN|KAMAR|MASUK|PERUMAHAN|\(|\)|,/i.test(l);
+        /JALAN|JL\.|RT\.|RW\.|NO\.|BLOK|DESA|DS\.|KAMPUNG|KP\.|DUSUN|KOST|RUMAH|LAPAK|DEPAN|KAMAR|MASUK|PERUMAHAN|NOMOR|NOMER|\(|\)|,/i.test(l);
 
       // contoh:
       // KOTA SURABAYA
@@ -167,6 +208,39 @@
     results.push({ sku: normalizedSku, qty: String(amount) });
   }
 
+  function isSkuToken(token) {
+    const value = String(token || "");
+    if (!/^[A-Z0-9]{7,9}$/i.test(value)) return false;
+    if (!/[A-Z]/i.test(value)) return false;
+    if (/^\d+(ML|M|CM|PCS|KG|GR)$/i.test(value)) return false;
+    if (/^SPX/i.test(value)) return false;
+    if (/^2606/i.test(value)) return false;
+
+    // SKU yang semuanya huruf hanya diterima kalau kapital semua, supaya kata
+    // biasa di nama produk (mis. "Perangkap", "Automatic") tidak ikut terbaca.
+    if (!/\d/.test(value)) return value === value.toUpperCase();
+
+    return true;
+  }
+
+  function findSkuTokens(line) {
+    const tokens = String(line || "").match(/\b[A-Z0-9]{7,9}\b/gi) || [];
+    return tokens.filter(isSkuToken);
+  }
+
+  function chooseSkuFromLine(line) {
+    const candidates = findSkuTokens(line);
+    if (!candidates.length) return "";
+
+    const hasQty = /\s\d{1,3}\s*$/.test(line);
+    if (hasQty) return candidates[candidates.length - 1];
+
+    // Baris lanjutan nama produk biasanya tanpa qty. Hanya terima kandidat
+    // yang punya angka di kondisi ini.
+    const withDigit = candidates.filter(token => /\d/.test(token));
+    return withDigit.length ? withDigit[withDigit.length - 1] : "";
+  }
+
   function findProducts(text) {
     const lines = cleanText(text)
       .split("\n")
@@ -193,11 +267,11 @@
         }
         if (/Order ID|Package ID/i.test(line)) break;
 
-        const codes = line.match(/\b(?=[A-Z0-9]{4,14}\b)(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi);
-        if (!codes || !codes.length) continue;
+        const sku = chooseSkuFromLine(line);
+        if (!sku) continue;
 
         const lineQty = line.match(/\s(\d{1,3})\s*$/);
-        addProduct(results, codes[0], lineQty ? lineQty[1] : 1);
+        addProduct(results, sku, lineQty ? lineQty[1] : 1);
       }
 
       // Kalau cuma satu produk dan qty barisnya tidak terbaca, pakai Qty Total.
@@ -222,18 +296,9 @@
       if (!started) continue;
       if (/^Pesan[:\s]|No\.?\s*Pesanan|Batas|Berat/i.test(line)) break;
 
-      const parts = line.split(/\s+/);
+      const sku = chooseSkuFromLine(line);
+      if (!sku) continue;
 
-      const skuIndex = parts.findIndex(p =>
-        /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,14}$/i.test(p) &&
-        !/^\d+(ML|M|CM|PCS|KG|GR)$/i.test(p) &&
-        !/^SPX/i.test(p) &&
-        !/^2606/i.test(p)
-      );
-
-      if (skuIndex === -1) continue;
-
-      const sku = parts[skuIndex].toUpperCase();
       const qtyMatch = line.match(/\s(\d{1,3})\s*$/);
       addProduct(results, sku, qtyMatch ? qtyMatch[1] : 1);
     }
@@ -247,7 +312,7 @@
     const store = getStoreConfig();
 
     return {
-      courier: getCourier(resi),
+      courier: getCourier(resi, text),
       resi,
       storeName,
       phone: store.phone || "",

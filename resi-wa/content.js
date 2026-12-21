@@ -13,7 +13,6 @@
   const SEND_CONFIG_KEY = "rwSendConfig.v1";
 
   const state = {
-    lastText: "",
     lastMessage: "",
     parsed: null,
     previewDirty: false,
@@ -67,44 +66,42 @@
       </details>
       <details id="rw-store-box">
         <summary>Pengaturan Toko</summary>
+        <div class="rw-required-note">Semua kolom wajib diisi sebelum Ambil Data PDF.</div>
         <label class="rw-field">
-          <span>Nama Toko (default)</span>
-          <input type="text" id="rw-store-name" autocomplete="off" spellcheck="false">
+          <span>Nama Toko <b class="rw-req">*</b></span>
+          <input type="text" id="rw-store-name" autocomplete="off" spellcheck="false" placeholder="Wajib diisi" required aria-required="true">
           <small class="rw-hint">Dipakai kalau nama toko tidak terbaca dari PDF.</small>
         </label>
         <label class="rw-field">
-          <span>No. WhatsApp</span>
-          <input type="text" id="rw-phone" autocomplete="off" spellcheck="false" inputmode="tel">
+          <span>No. WhatsApp <b class="rw-req">*</b></span>
+          <input type="text" id="rw-phone" autocomplete="off" spellcheck="false" inputmode="tel" placeholder="Wajib diisi" required aria-required="true">
         </label>
         <label class="rw-field">
-          <span>Email</span>
-          <input type="email" id="rw-email" autocomplete="off" spellcheck="false">
+          <span>Email <b class="rw-req">*</b></span>
+          <input type="email" id="rw-email" autocomplete="off" spellcheck="false" placeholder="Wajib diisi" required aria-required="true">
         </label>
         <div class="rw-config-status" id="rw-config-status">Perubahan tersimpan otomatis.</div>
-      </details>
-      <details id="rw-send-box">
-        <summary>Pengaturan Kirim Pesan</summary>
-        <label class="rw-field">
-          <span>Base URL Gateway</span>
-          <input type="url" id="rw-send-base" autocomplete="off" spellcheck="false" placeholder="https://chatline.aeria.my.id">
-        </label>
-        <label class="rw-field">
-          <span>API Key</span>
-          <input type="text" id="rw-send-api-key" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="rw-field">
-          <span>Client ID</span>
-          <input type="text" id="rw-send-client-id" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="rw-config-status" id="rw-send-status">Perubahan tersimpan otomatis.</div>
       </details>
       <details id="rw-branch-box">
         <summary>Pengaturan cabang</summary>
         <div class="rw-branch-groups" id="rw-branch-groups"></div>
       </details>
-      <details>
-        <summary>Raw PDF Text</summary>
-        <textarea id="rw-raw"></textarea>
+      <details id="rw-send-box">
+        <summary>Pengaturan Kirim Pesan</summary>
+        <div class="rw-required-note">Semua kolom wajib diisi sebelum Kirim Pesan WA.</div>
+        <label class="rw-field">
+          <span>Base URL Gateway <b class="rw-req">*</b></span>
+          <input type="url" id="rw-send-base" autocomplete="off" spellcheck="false" placeholder="https://chatline.aeria.my.id" required aria-required="true">
+        </label>
+        <label class="rw-field">
+          <span>API Key <b class="rw-req">*</b></span>
+          <input type="text" id="rw-send-api-key" autocomplete="off" spellcheck="false" placeholder="Wajib diisi" required aria-required="true">
+        </label>
+        <label class="rw-field">
+          <span>Client ID <b class="rw-req">*</b></span>
+          <input type="text" id="rw-send-client-id" autocomplete="off" spellcheck="false" placeholder="Wajib diisi" required aria-required="true">
+        </label>
+        <div class="rw-config-status" id="rw-send-status">Perubahan tersimpan otomatis.</div>
       </details>
     `;
 
@@ -211,11 +208,6 @@
         background: #fafafa;
       }
 
-      #resi-wa-panel details textarea {
-        min-height: 90px;
-        margin-top: 6px;
-      }
-
       #resi-wa-panel .rw-field {
         display: block;
         margin-top: 6px;
@@ -252,6 +244,26 @@
 
       #resi-wa-panel .rw-config-status.error {
         color: #b91c1c;
+      }
+
+      #resi-wa-panel .rw-req {
+        color: #dc2626;
+      }
+
+      #resi-wa-panel .rw-required-note {
+        margin-top: 4px;
+        color: #b45309;
+        font-size: 11px;
+      }
+
+      #resi-wa-panel .rw-field input.rw-invalid {
+        border-color: #dc2626;
+        background: #fef2f2;
+      }
+
+      #resi-wa-panel .rw-field input.rw-invalid:focus {
+        outline: 2px solid #fecaca;
+        border-color: #dc2626;
       }
 
       #resi-wa-panel .rw-hint {
@@ -785,6 +797,40 @@
     };
   }
 
+  function setFieldInvalid(input, invalid) {
+    if (!input) return;
+    input.classList.toggle("rw-invalid", !!invalid);
+  }
+
+  function validateStoreConfig() {
+    const config = readStoreFields();
+    const fields = [
+      { label: "Nama Toko", input: storeNameInput, value: config.storeName },
+      { label: "No. WhatsApp", input: phoneInput, value: config.phone },
+      { label: "Email", input: emailInput, value: config.email }
+    ];
+
+    const missing = [];
+    let firstInvalid = null;
+
+    for (const field of fields) {
+      const invalid = !field.value;
+      setFieldInvalid(field.input, invalid);
+      if (invalid) {
+        missing.push(field.label);
+        if (!firstInvalid) firstInvalid = field.input;
+      }
+    }
+
+    if (missing.length) {
+      storeBox.open = true;
+      setConfigStatus("Lengkapi semua kolom wajib.", true);
+      if (firstInvalid) firstInvalid.focus();
+    }
+
+    return missing;
+  }
+
   async function loadStoreConfig() {
     let stored = null;
 
@@ -803,6 +849,18 @@
 
     applyStoreConfig(config);
     renderStoreFields(config);
+
+    const missing = [];
+    if (!config.storeName) missing.push("Nama Toko");
+    if (!config.phone) missing.push("No. WhatsApp");
+    if (!config.email) missing.push("Email");
+
+    if (missing.length) {
+      storeBox.open = true;
+      setStatus(
+        "Lengkapi Pengaturan Toko dulu: " + missing.join(", ") + "."
+      );
+    }
   }
 
   function updateParsedStoreConfig(config, previous) {
@@ -843,8 +901,10 @@
     }
   }
 
-  function scheduleStoreConfigSave() {
+  function scheduleStoreConfigSave(event) {
     state.storeConfigTouched = true;
+
+    if (event && event.target) setFieldInvalid(event.target, false);
 
     const previous = {
       storeName: state.storeConfig.storeName,
@@ -855,6 +915,12 @@
 
     applyStoreConfig(config);
     updateParsedStoreConfig(config, previous);
+
+    if (config.storeName && config.phone && config.email) {
+      if (statusEl.textContent.indexOf("Lengkapi Pengaturan Toko") === 0) {
+        setStatus("Siap. Tunggu label muncul, lalu klik Ambil Data PDF.");
+      }
+    }
 
     configStatus.textContent = "Menyimpan...";
     configStatus.classList.remove("error");
@@ -877,7 +943,7 @@
   function getDefaultSendConfig() {
     const cfg = window.RESI_WA_CONFIG || {};
     return {
-      baseUrl: cfg.defaultSendBaseUrl || "https://chatline.aeria.my.id",
+      baseUrl: cfg.defaultSendBaseUrl || "",
       apiKey: cfg.defaultSendApiKey || "",
       clientId: cfg.defaultSendClientId || ""
     };
@@ -906,6 +972,35 @@
       apiKey: sendApiKeyInput.value.trim(),
       clientId: sendClientIdInput.value.trim()
     };
+  }
+
+  function validateSendConfig() {
+    const config = readSendFields();
+    const fields = [
+      { label: "Base URL Gateway", input: sendBaseInput, value: config.baseUrl },
+      { label: "API Key", input: sendApiKeyInput, value: config.apiKey },
+      { label: "Client ID", input: sendClientIdInput, value: config.clientId }
+    ];
+
+    const missing = [];
+    let firstInvalid = null;
+
+    for (const field of fields) {
+      const invalid = !field.value;
+      setFieldInvalid(field.input, invalid);
+      if (invalid) {
+        missing.push(field.label);
+        if (!firstInvalid) firstInvalid = field.input;
+      }
+    }
+
+    if (missing.length) {
+      sendBox.open = true;
+      setSendStatus("Lengkapi semua kolom wajib.", true);
+      if (firstInvalid) firstInvalid.focus();
+    }
+
+    return missing;
   }
 
   async function loadSendConfig() {
@@ -941,8 +1036,10 @@
     }
   }
 
-  function scheduleSendConfigSave() {
+  function scheduleSendConfigSave(event) {
     state.sendConfigTouched = true;
+
+    if (event && event.target) setFieldInvalid(event.target, false);
 
     const config = readSendFields();
     state.sendConfig = config;
@@ -1605,15 +1702,28 @@
       return;
     }
 
-    const config = state.sendConfig;
+    const missingStore = validateStoreConfig();
 
-    if (!config.apiKey || !config.clientId || !config.baseUrl) {
+    if (missingStore.length) {
       setSendResult(
-        "Lengkapi Base URL, API Key, dan Client ID di Pengaturan Kirim Pesan.",
+        "Lengkapi Pengaturan Toko dulu: " + missingStore.join(", ") + ".",
         true
       );
       return;
     }
+
+    const missingSend = validateSendConfig();
+
+    if (missingSend.length) {
+      setSendResult(
+        "Lengkapi Pengaturan Kirim Pesan dulu: " + missingSend.join(", ") + ".",
+        true
+      );
+      return;
+    }
+
+    const config = readSendFields();
+    state.sendConfig = config;
 
     const messageText = preview.value.trim();
     if (!messageText) {
@@ -1762,14 +1872,15 @@
   const copyStockBtn = panel.querySelector("#rw-copy-stock");
   const statusEl = panel.querySelector("#rw-status");
   const preview = panel.querySelector("#rw-preview");
-  const raw = panel.querySelector("#rw-raw");
   const stockBox = panel.querySelector("#rw-stock-box");
   const stockResult = panel.querySelector("#rw-stock-result");
+  const storeBox = panel.querySelector("#rw-store-box");
   const storeNameInput = panel.querySelector("#rw-store-name");
   const phoneInput = panel.querySelector("#rw-phone");
   const emailInput = panel.querySelector("#rw-email");
   const configStatus = panel.querySelector("#rw-config-status");
   const branchGroups = panel.querySelector("#rw-branch-groups");
+  const sendBox = panel.querySelector("#rw-send-box");
   const sendBaseInput = panel.querySelector("#rw-send-base");
   const sendApiKeyInput = panel.querySelector("#rw-send-api-key");
   const sendClientIdInput = panel.querySelector("#rw-send-client-id");
@@ -1786,6 +1897,16 @@
 
   extractBtn.addEventListener("click", async () => {
     try {
+      if (storeConfigReady) await storeConfigReady;
+
+      const missingStore = validateStoreConfig();
+      if (missingStore.length) {
+        setStatus(
+          "Lengkapi Pengaturan Toko dulu: " + missingStore.join(", ") + "."
+        );
+        return;
+      }
+
       extractBtn.disabled = true;
       copyBtn.disabled = true;
       state.pdfUrl = "";
@@ -1808,11 +1929,6 @@
 
       setStatus("Baca teks PDF...");
       const text = await extractTextFromPdf(buffer, setStatus);
-
-      state.lastText = text;
-      raw.value = text;
-
-      if (storeConfigReady) await storeConfigReady;
 
       const parsed = window.ResiParser.parseResiText(text);
       const msg = window.ResiParser.formatWhatsApp(parsed);
